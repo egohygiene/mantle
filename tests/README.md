@@ -130,6 +130,13 @@ missing dependencies or capabilities fail instead of silently skipping coverage.
 Fixture request events retain route names and boolean request-shape facts only;
 the workflow does not upload request or media artifacts.
 
+`tests/bin/extract-frames.bats` also uses local synthetic FFmpeg clips when
+FFmpeg/FFprobe are available. It checks accepted-frame order, opt-in contact-sheet
+geometry, square/non-square-pixel aspect ratio, empty-row padding, pre-write size
+limits, no-overwrite, sheet failure and publication rollback. It uses no private
+media or network services. Missing media tools are explicit local skips; Linux
+results do not qualify native macOS or another FFmpeg build.
+
 ### Startup process cleanup
 
 `tests/integration/startup.bats` uses real PTYs and synthetic display commands.

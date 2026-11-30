@@ -8,6 +8,10 @@ readonly VERSION="2.0.0"
 readonly DEFAULT_OUTPUT_DIRECTORY=".frames"
 readonly DEFAULT_FRAME_COUNT="10"
 readonly MAXIMUM_SAMPLE_COUNT="1000"
+readonly MAXIMUM_SHEET_COLUMNS="32"
+readonly MAXIMUM_TILE_DIMENSION="2048"
+readonly MAXIMUM_SHEET_DIMENSION="16384"
+readonly MAXIMUM_SHEET_PIXELS="16777216"
 
 INPUT_FILE=""
 OUTPUT_DIRECTORY=$DEFAULT_OUTPUT_DIRECTORY
@@ -18,6 +22,15 @@ FRAMES_OPTION_SET=false
 FORCE=false
 DRY_RUN=false
 QUIET=false
+CONTACT_SHEET=false
+SHEET_OPTIONS_SET=false
+SHEET_COLUMNS="4"
+SHEET_TILE_SIZE="320x180"
+SHEET_TILE_WIDTH=""
+SHEET_TILE_HEIGHT=""
+SHEET_ROWS=""
+SHEET_WIDTH=""
+SHEET_HEIGHT=""
 
 SOURCE_FRAME_COUNT=""
 EFFECTIVE_FRAME_COUNT=""
@@ -48,6 +61,11 @@ Options:
   --all                       Extract every decoded frame instead of sampling.
   --output DIRECTORY          Destination directory. Default: ./.frames.
   --stream INDEX              Zero-based video stream index. Default: 0.
+  --contact-sheet             Also create contact-sheet.png from the numbered
+                              frames, in the same order. Off by default.
+  --sheet-columns COUNT       Columns in the contact sheet: 1-32. Default: 4.
+  --sheet-tile WIDTHxHEIGHT    Tile size: each dimension 1-2048. Default: 320x180.
+                              Sheet options require --contact-sheet.
   --force                     Replace an existing destination after extraction
                               succeeds.
   --dry-run                   Probe and print the sampling plan without writing.
@@ -60,6 +78,7 @@ Examples:
   ${PROGRAM_NAME} --frames 16 --output clip-frames clip.mp4
   ${PROGRAM_NAME} --stream 1 --output alternate-stream-frames recording.mkv
   ${PROGRAM_NAME} --all --output every-frame animation.mov
+  ${PROGRAM_NAME} --contact-sheet --sheet-columns 3 --sheet-tile 240x135 clip.mp4
   ${PROGRAM_NAME} --dry-run --frames 10 clip.mp4
 
 Output:
@@ -68,6 +87,7 @@ Output:
   frame-010.png               Last selected frame with the default count.
   first.png                   Convenience copy of the first selected frame.
   last.png                    Convenience copy of the last selected frame.
+  contact-sheet.png           Optional tiled preview; never replaces the PNGs.
 
   The numbered sequence contains the requested number of distinct samples.
   first.png and last.png are additional convenience aliases, not extra samples.
@@ -85,6 +105,12 @@ Behavior:
   --force, the existing destination is retained until the replacement is ready
   and is restored if publication fails.
 
+  Contact sheets preserve display aspect ratio inside black-padded tiles, fill
+  left-to-right then top-to-bottom, and leave unused final-row tiles black.
+  Sheets are limited to 16384 pixels per side and 16777216 total pixels. A plan
+  exceeding either limit is refused before extraction; select smaller tiles or
+  a different column count. --all is subject to the same sheet limits.
+
 Dependencies:
   Bash 3.2+, FFmpeg, FFprobe, and standard POSIX filesystem utilities.
 
@@ -93,7 +119,7 @@ Exit codes:
   2    Invalid command-line usage.
   3    Invalid input or output path.
   4    Media probing or stream validation failed.
-  5    FFmpeg extraction or output validation failed.
+  5    FFmpeg extraction, contact-sheet generation, or output validation failed.
   6    Completed output could not be published.
   127  A required command is unavailable.
 "
@@ -163,6 +189,19 @@ parse_arguments() {
 		--stream)
 			require_option_value "$1" "$#" "${2-}"
 			STREAM_INDEX=$OPTION_VALUE
+			shift
+			;;
+		--contact-sheet) CONTACT_SHEET=true ;;
+		--sheet-columns)
+			require_option_value "$1" "$#" "${2-}"
+			SHEET_COLUMNS=$OPTION_VALUE
+			SHEET_OPTIONS_SET=true
+			shift
+			;;
+		--sheet-tile)
+			require_option_value "$1" "$#" "${2-}"
+			SHEET_TILE_SIZE=$OPTION_VALUE
+			SHEET_OPTIONS_SET=true
 			shift
 			;;
 		--force) FORCE=true ;;
@@ -275,6 +314,28 @@ validate_arguments() {
 		fi
 	fi
 
+	if [[ "$SHEET_OPTIONS_SET" == true && "$CONTACT_SHEET" == false ]]; then
+		usage_error "--sheet-columns and --sheet-tile require --contact-sheet"
+	fi
+	if [[ "$CONTACT_SHEET" == true ]]; then
+		# Bound decimal text before arithmetic, including hostile oversized inputs.
+		if ! is_unsigned_integer "$SHEET_COLUMNS" || ((${#SHEET_COLUMNS} > 9)); then
+			usage_error "--sheet-columns must be an integer from 1 through ${MAXIMUM_SHEET_COLUMNS}"
+		fi
+		SHEET_COLUMNS=$((10#$SHEET_COLUMNS))
+		if ((SHEET_COLUMNS < 1 || SHEET_COLUMNS > MAXIMUM_SHEET_COLUMNS)); then
+			usage_error "--sheet-columns must be an integer from 1 through ${MAXIMUM_SHEET_COLUMNS}"
+		fi
+		if [[ ! "$SHEET_TILE_SIZE" =~ ^([0-9]{1,9})x([0-9]{1,9})$ ]]; then
+			usage_error "--sheet-tile must be WIDTHxHEIGHT with dimensions from 1 through ${MAXIMUM_TILE_DIMENSION}"
+		fi
+		SHEET_TILE_WIDTH=$((10#${BASH_REMATCH[1]}))
+		SHEET_TILE_HEIGHT=$((10#${BASH_REMATCH[2]}))
+		if ((SHEET_TILE_WIDTH < 1 || SHEET_TILE_HEIGHT < 1 || SHEET_TILE_WIDTH > MAXIMUM_TILE_DIMENSION || SHEET_TILE_HEIGHT > MAXIMUM_TILE_DIMENSION)); then
+			usage_error "--sheet-tile dimensions must be from 1 through ${MAXIMUM_TILE_DIMENSION}"
+		fi
+	fi
+
 	while [[ "$OUTPUT_DIRECTORY" != "/" && "$OUTPUT_DIRECTORY" == */ ]]; do
 		OUTPUT_DIRECTORY=${OUTPUT_DIRECTORY%/}
 	done
@@ -372,6 +433,22 @@ calculate_frame_number_padding() {
 	fi
 }
 
+# @description Resolve the contact-sheet geometry and reject excessive output before writes.
+# @exitcode 2 If the selected frames and tile geometry exceed the image bounds.
+calculate_sheet_geometry() {
+	[[ "$CONTACT_SHEET" == true ]] || return 0
+	SHEET_ROWS=$(((EFFECTIVE_FRAME_COUNT - 1) / SHEET_COLUMNS + 1))
+	SHEET_WIDTH=$((SHEET_COLUMNS * SHEET_TILE_WIDTH))
+	# Compare before multiplication so even a very large --all count cannot overflow.
+	if ((SHEET_WIDTH > MAXIMUM_SHEET_DIMENSION || SHEET_ROWS > MAXIMUM_SHEET_DIMENSION / SHEET_TILE_HEIGHT)); then
+		usage_error "contact sheet exceeds ${MAXIMUM_SHEET_DIMENSION} pixels per side; choose smaller tiles or a different column count"
+	fi
+	SHEET_HEIGHT=$((SHEET_ROWS * SHEET_TILE_HEIGHT))
+	if ((SHEET_WIDTH > MAXIMUM_SHEET_PIXELS / SHEET_HEIGHT)); then
+		usage_error "contact sheet exceeds ${MAXIMUM_SHEET_PIXELS} pixels; choose smaller tiles"
+	fi
+}
+
 # @description Build the FFmpeg select expression for representative sampling.
 build_select_expression() {
 	local frame_index
@@ -402,6 +479,9 @@ print_plan() {
 	printf '%s\n' "First decoded-frame index: ${SELECTED_FRAME_INDICES[0]}"
 	printf '%s\n' "Last decoded-frame index: ${SELECTED_FRAME_INDICES[$last_position]}"
 	printf '%s\n' "Output directory: $OUTPUT_DIRECTORY"
+	if [[ "$CONTACT_SHEET" == true ]]; then
+		printf '%s\n' "Contact sheet: ${SHEET_COLUMNS}x${SHEET_ROWS} tiles, ${SHEET_TILE_WIDTH}x${SHEET_TILE_HEIGHT} each, ${SHEET_WIDTH}x${SHEET_HEIGHT} pixels"
+	fi
 
 	if [[ "$SAMPLE_ALL" == false ]] && ((EFFECTIVE_FRAME_COUNT <= 50)); then
 		joined_indices=$(
@@ -512,6 +592,34 @@ validate_and_create_aliases() {
 	fi
 }
 
+# @description Build a bounded contact sheet using only the validated numbered PNG sequence.
+# @exitcode 5 If sheet rendering or decoded output validation fails.
+create_contact_sheet() {
+	local sheet_path="${STAGING_DIRECTORY}/contact-sheet.png"
+	local sheet_filter
+	local observed_dimensions
+	[[ "$CONTACT_SHEET" == true ]] || return 0
+
+	# dar includes non-square input pixels; setsar normalizes the preview to square pixels.
+	# Explicit nb_frames leaves any unfilled final-row tiles in the chosen black background.
+	sheet_filter="scale=w='max(1,min(${SHEET_TILE_WIDTH},${SHEET_TILE_HEIGHT}*dar))':h='max(1,min(${SHEET_TILE_HEIGHT},${SHEET_TILE_WIDTH}/dar))',setsar=1"
+	sheet_filter+=",pad=${SHEET_TILE_WIDTH}:${SHEET_TILE_HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=black"
+	sheet_filter+=",tile=${SHEET_COLUMNS}x${SHEET_ROWS}:nb_frames=${EFFECTIVE_FRAME_COUNT}:padding=0:margin=0:color=black"
+	log_info "building ${SHEET_WIDTH}x${SHEET_HEIGHT} contact sheet"
+	if ! ffmpeg -hide_banner -loglevel error -nostdin \
+		-framerate 1 -start_number 1 -i "${STAGING_DIRECTORY}/frame-%0${FRAME_NUMBER_PADDING}d.png" \
+		-vf "$sheet_filter" -frames:v 1 -threads 1 -y "$sheet_path"; then
+		log_error "FFmpeg contact-sheet generation failed"
+		exit 5
+	fi
+	if [[ ! -s "$sheet_path" ]] || ! observed_dimensions=$(ffprobe -v error -select_streams v:0 \
+		-show_entries stream=width,height -of csv=p=0:s=x -i "$sheet_path") ||
+		[[ "$observed_dimensions" != "${SHEET_WIDTH}x${SHEET_HEIGHT}" ]]; then
+		log_error "contact sheet is missing, unreadable, or has unexpected dimensions"
+		exit 5
+	fi
+}
+
 # @description Reserve a nonexistent sibling path for rollback publication.
 # @arg $1 string Destination parent.
 # @arg $2 string Destination basename.
@@ -618,6 +726,7 @@ main() {
 	probe_source_frame_count
 	calculate_selected_frame_indices
 	calculate_frame_number_padding
+	calculate_sheet_geometry
 	build_select_expression
 
 	if [[ "$DRY_RUN" == true ]]; then
@@ -629,9 +738,13 @@ main() {
 	build_ffmpeg_command
 	extract_frames
 	validate_and_create_aliases
+	create_contact_sheet
 	publish_output_directory
 
 	log_info "wrote ${EFFECTIVE_FRAME_COUNT} sampled frame(s), first.png, and last.png to: $OUTPUT_DIRECTORY"
+	if [[ "$CONTACT_SHEET" == true ]]; then
+		log_info "contact sheet: ${OUTPUT_DIRECTORY}/contact-sheet.png"
+	fi
 }
 
 trap 'cleanup $?' EXIT

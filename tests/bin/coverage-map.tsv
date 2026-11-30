@@ -28,7 +28,7 @@ dlsite	dlsite.bats	help,version,unknown-option,missing-dep,url-validation,output
 dockerbak	dockerbak.bats	help,version,unknown-option,missing-dep,dry-run,output-path	real-docker-export	Docker image export requires Docker daemon; docker is stubbed; real image data not exported
 dockerhealth	dockerbak.bats	help,version,unknown-option,missing-dep,json-output	real-docker-inspect	Docker health inspection requires Docker daemon; docker is stubbed
 encrypt-volume	encrypt-volume.bats	help,version,unknown-option,privilege-guard,missing-dep	real-luks	LUKS volume creation requires root and kernel modules; all privileged calls stubbed; actual encrypted volume not created
-extract-frames	extract-frames.bats	help,version,unknown-option,missing-dep,input-validation,output-path	real-ffmpeg	FFmpeg frame extraction is stubbed; actual video decoding not exercised
+extract-frames	extract-frames.bats	help,version,unknown-option,missing-dep,input-validation,output-path,real-ffmpeg,contact-sheet,aspect-ratio,ordering,bounded-geometry,no-overwrite,rollback	native-macos	Synthetic FFmpeg fixtures run when media tools are available; native macOS execution is not established by Linux results
 fake-user-agent	fake-user-agent.bats	help,version,unknown-option,filter-options,json-output	none	none
 ffmpeg-loop	ffmpeg-loop.bats	help,version,unknown-option,missing-dep,input-validation	real-ffmpeg	FFmpeg loop encoding is stubbed; actual encoding not exercised
 freeze-github-release	freeze-github-release.bats	help,version,unknown-option,missing-dep,dry-run,token-redaction	real-github	GitHub API calls are stubbed via gh stub; actual repository mutation not performed
