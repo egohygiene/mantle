@@ -15,8 +15,9 @@ setup() {
 	export BOOTSTRAP_COSIGN_ARGS="${TEST_HOME}/cosign-args"
 	export BOOTSTRAP_GH_ARGS="${TEST_HOME}/gh-args"
 	export BOOTSTRAP_INSTALLED="${TEST_HOME}/installed"
-	export BOOTSTRAP_REAL_CP
+	export BOOTSTRAP_REAL_CP BOOTSTRAP_REAL_CAT
 	BOOTSTRAP_REAL_CP="$(command -v cp)"
+	BOOTSTRAP_REAL_CAT="$(command -v cat)"
 	BOOTSTRAP_BIN="${TEST_HOME}/bootstrap-bin"
 	mkdir -p "${BOOTSTRAP_BIN}"
 	cat >"${BOOTSTRAP_BIN}/curl" <<'STUB'
@@ -35,6 +36,7 @@ case "$url" in
 *) fixture="${url##*/}" ;;
 esac
 if [ "${BOOTSTRAP_DOWNLOAD_FAIL:-}" = "$fixture" ]; then exit 22; fi
+if [ "$destination" = "-" ]; then exec "$BOOTSTRAP_REAL_CAT" "$BOOTSTRAP_FIXTURES/$fixture"; fi
 exec "$BOOTSTRAP_REAL_CP" "$BOOTSTRAP_FIXTURES/$fixture" "$destination"
 STUB
 	cat >"${BOOTSTRAP_BIN}/cosign" <<'STUB'
@@ -241,5 +243,59 @@ PY
 	assert_failure
 	assert_output_contains 'receipt differs'
 	[[ "$(cat "${BOOTSTRAP_EVENTS}")" == $'cosign\ngh' ]]
+	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
+}
+
+@test "bootstrap isolates trusted Python imports from working directory and PYTHONPATH" {
+	local hostile="${TEST_HOME}/hostile-python"
+	local module=""
+	mkdir -p "${hostile}"
+	for module in gzip tarfile subprocess; do
+		printf 'raise RuntimeError("unverified local module executed")\n' >"${hostile}/${module}.py"
+	done
+	cd "${hostile}"
+	run env PYTHONPATH="${hostile}" /bin/sh "${BOOTSTRAP}" --pin 0.1.2
+	assert_success
+	assert_file_exists "${BOOTSTRAP_INSTALLED}"
+}
+
+@test "bootstrap enforces the download byte limit while the client writes" {
+	local limited="${TEST_HOME}/limited-bootstrap.sh"
+	run python3 - "${BOOTSTRAP}" "${limited}" "${BOOTSTRAP_FIXTURES}/release.json" <<'PY'
+from pathlib import Path
+import json
+import sys
+# Scale the real kernel-enforced boundary for a small deterministic fixture.
+Path(sys.argv[2]).write_text(Path(sys.argv[1]).read_text().replace("MAX_BYTES = 256 * 1024 * 1024", "MAX_BYTES = 1024"))
+path = Path(sys.argv[3])
+release = json.loads(path.read_text())
+release["synthetic_padding"] = "x" * 4096
+path.write_text(json.dumps(release))
+PY
+	assert_success
+	run /bin/sh "${limited}" --pin 0.1.2
+	assert_failure
+	assert_output_contains 'download failed'
+	[[ ! -s "${BOOTSTRAP_EVENTS}" ]]
+	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
+}
+
+@test "bootstrap download-only retains verified evidence and refuses an existing destination" {
+	local retained="${TEST_HOME}/retained"
+	run /bin/sh "${BOOTSTRAP}" --pin 0.1.2 --download-only "${retained}"
+	assert_success
+	assert_file_exists "${retained}/binary-v0.1.2.tar.gz"
+	assert_file_exists "${retained}/mantle-0.1.2.tar.gz"
+	assert_file_exists "${retained}/mantle-0.1.2.tar.gz.sigstore.json"
+	assert_file_exists "${retained}/attestation.sigstore.json"
+	assert_file_exists "${retained}/release-evidence.json"
+	assert_file_exists "${retained}/release-asset.sha256"
+	assert_file_exists "${retained}/SHA256SUMS"
+	[[ "$(cat "${BOOTSTRAP_EVENTS}")" == $'cosign\ngh' ]]
+	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
+	printf '%s\n' 'existing destination bytes' >"${retained}/sentinel"
+	run /bin/sh "${BOOTSTRAP}" --pin 0.1.2 --download-only "${retained}"
+	assert_failure
+	[[ "$(cat "${retained}/sentinel")" == 'existing destination bytes' ]]
 	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
 }

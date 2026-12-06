@@ -10,6 +10,7 @@ Usage: sh bootstrap.sh [--source-revision COMMIT] [INSTALLER OPTIONS]
 Download and authenticate a published Mantle release, then run its installer.
 --pin VERSION selects an exact stable MAJOR.MINOR.PATCH; otherwise use latest.
 --source-revision COMMIT additionally requires an independently reviewed commit.
+--download-only DIR retains the verified release/evidence in a new DIR without installing.
 Installer options include --shell, --prefix, --dry-run, --no-shell-hook and --update.
 Only copy installation is supported; use a checkout for --method symlink.
 
@@ -27,7 +28,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 	exit 69
 fi
 
-exec python3 - "$@" <<'PYTHON'
+exec python3 -I - "$@" <<'PYTHON'
 # Copyright 2026 Ego Hygiene
 # SPDX-License-Identifier: MIT
 """Trusted standalone orchestration. Never import or run downloaded code."""
@@ -37,6 +38,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -85,11 +87,21 @@ def download(url, path, downloader):
         command = [downloader[1], "--proto", "=https", "--proto-redir", "=https",
                    "--tlsv1.2", "--fail", "--location", "--silent", "--show-error",
                    "--connect-timeout", "10", "--max-time", "120",
-                   "--max-filesize", str(MAX_BYTES), "--output", str(path), url]
+                   "--max-filesize", str(MAX_BYTES), "--output", "-", url]
     else:
         command = [downloader[1], "--https-only", "--timeout=120", "--tries=2",
-                   "--output-document", str(path), url]
-    if subprocess.run(command, check=False).returncode != 0:
+                   "--output-document", "-", url]
+    def limit_output():
+        _, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+        limit = MAX_BYTES if hard == resource.RLIM_INFINITY else min(MAX_BYTES, hard)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+    try:
+        with path.open("xb") as output:
+            result = subprocess.run(command, check=False, stdout=output,
+                                    timeout=120, preexec_fn=limit_output)
+    except subprocess.TimeoutExpired:
+        fail("download exceeded the 120-second time limit")
+    if result.returncode != 0:
         fail("download failed; require an actually published release and working HTTPS access")
     if not path.is_file() or path.stat().st_size > MAX_BYTES:
         fail("download is missing or exceeds the size limit")
@@ -169,8 +181,9 @@ def main():
     forwarded = []
     version = None
     expected_revision = None
+    download_only = None
     index = 0
-    value_options = {"--pin", "--source-revision", "--prefix", "--shell", "--method"}
+    value_options = {"--pin", "--source-revision", "--download-only", "--prefix", "--shell", "--method"}
     flags = {"--dry-run", "--environment-diff", "--no-shell-hook", "--update"}
     while index < len(arguments):
         option = arguments[index]
@@ -186,9 +199,13 @@ def main():
                 if expected_revision is not None or not REVISION.fullmatch(value):
                     fail("--source-revision requires one full lowercase commit SHA")
                 expected_revision = value
+            elif option == "--download-only":
+                if download_only is not None or not value:
+                    fail("--download-only requires one new destination directory")
+                download_only = Path(value)
             elif option == "--method" and value != "copy":
                 fail("bootstrap supports --method copy only; use a source checkout for symlink mode")
-            if option != "--source-revision":
+            if option not in {"--source-revision", "--download-only"}:
                 forwarded.extend([option, value])
             index += 2
         elif option in flags:
@@ -312,17 +329,27 @@ def main():
         source_files = extract(archive, extracted, root=source_root)
         if not {source_root + "/" + name for name in ("VERSION", "RELEASE-METADATA.json", "install.sh")} <= source_files:
             fail("verified source is missing its installer, version or receipt")
-        source = extracted / source_root
-        receipt = read_object(source / "RELEASE-METADATA.json")
-        if ((source / "VERSION").read_text(encoding="utf-8") != selected + "\n"
+        payload = extracted / source_root
+        receipt = read_object(payload / "RELEASE-METADATA.json")
+        if ((payload / "VERSION").read_text(encoding="utf-8") != selected + "\n"
                 or receipt.get("schema") != "egohygiene.mantle.release/v1"
                 or receipt.get("repository") != REPOSITORY or receipt.get("version") != selected
                 or receipt.get("tag") != tag or receipt.get("revision") != revision
                 or receipt.get("archive") != archive_name or receipt.get("source_state") != "clean-commit"):
             fail("verified source version or receipt differs from the selected release")
+        if download_only is not None:
+            # Exclusive creation preserves any pre-existing destination. Retained
+            # data is authenticated and source members have already been checked.
+            download_only.mkdir()
+            for name in sorted(files | required_assets):
+                origin = bundle / name if name in files else work / name
+                with origin.open("rb") as contents, (download_only / name).open("xb") as output:
+                    shutil.copyfileobj(contents, output)
+            print("[mantle:bootstrap] Verified release retained in " + str(download_only), file=sys.stderr)
+            return 0
         if version is None:
             forwarded = ["--pin", selected] + forwarded
-        return subprocess.run([commands["bash"], str(source / "install.sh")] + forwarded, check=False).returncode
+        return subprocess.run([commands["bash"], str(payload / "install.sh")] + forwarded, check=False).returncode
 
 
 try:

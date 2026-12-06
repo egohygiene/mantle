@@ -41,6 +41,7 @@ create_validation_fixture() {
 	printf '%s\n' '# shell entrypoint fixture' >"${FIXTURE_ROOT}/.shellrc"
 	printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"${FIXTURE_ROOT}/bin/mantle"
 	printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"${FIXTURE_ROOT}/install.sh"
+	printf '%s\n' '#!/bin/sh' 'exit 0' >"${FIXTURE_ROOT}/bootstrap.sh"
 	printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"${FIXTURE_ROOT}/tests/run.sh"
 	printf '%s\n' '#!/bin/sh' 'exit 0' >"${FIXTURE_ROOT}/runtime/shared/runtime.sh"
 	printf '%s\n' '#!/bin/sh' 'exit 0' >"${FIXTURE_ROOT}/runtime/shells/posix/runtime.sh"

@@ -95,10 +95,11 @@ updates and recovery. Run status/doctor/enable/disable/uninstall through the
 installed `install.sh`. No shell preference or existing application state is
 migrated.
 
-Bootstrap downloads and external evidence are temporary. Deployments that must
-retain an audit record should use the manual download/verification route below
-and preserve its evidence independently. The installed receipt remains inert
-context and does not itself assert verification.
+Bootstrap downloads and external evidence are temporary by default.
+`--download-only DIRECTORY` authenticates the release and retains the complete
+bundle and evidence in a new directory without invoking the installer. Use that
+route below when an audit record is required. The installed receipt remains
+inert context and does not itself assert verification.
 
 ## Verify and install a pinned release
 
@@ -108,23 +109,29 @@ actually published and independently verified.
 
 ```sh
 export MANTLE_VERSION="1.0.0"
-curl --fail --location --remote-name "https://github.com/egohygiene/mantle/releases/download/v${MANTLE_VERSION}/binary-v${MANTLE_VERSION}.tar.gz"
-curl --fail --location --remote-name "https://github.com/egohygiene/mantle/releases/download/v${MANTLE_VERSION}/release-asset.sha256"
-curl --fail --location --remote-name "https://github.com/egohygiene/mantle/releases/download/v${MANTLE_VERSION}/release-evidence.json"
+# First download and review the version-pinned bootstrap as described above.
+sh "./mantle-bootstrap.sh" --pin "${MANTLE_VERSION}" \
+  --download-only "./mantle-release-${MANTLE_VERSION}"
+cd "./mantle-release-${MANTLE_VERSION}"
 sha256sum --check "release-asset.sha256"
-mkdir "mantle-release-${MANTLE_VERSION}"
-tar -xzf "binary-v${MANTLE_VERSION}.tar.gz" --directory "mantle-release-${MANTLE_VERSION}"
-cd "mantle-release-${MANTLE_VERSION}"
 sha256sum --check "SHA256SUMS"
 ```
 
-On macOS, replace the checksum command with:
+`--download-only` performs all authentication and safe-member checks, preserves
+the verified outer/inner archives and external evidence in a new directory, and
+does not run the installer. Existing destinations are refused. To require an
+independently reviewed commit, additionally supply `--source-revision FULL_COMMIT`.
+This avoids extracting an unauthenticated outer tar with a general-purpose tool.
+
+On macOS, replace the checksum commands with:
 
 ```sh
 shasum -a 256 -c "release-asset.sha256"
-# After extracting the outer bundle:
 shasum -a 256 -c "SHA256SUMS"
 ```
+
+The following explicit verifier commands let an auditor repeat the checks
+against the retained bytes before manually installing the already checked source.
 
 ## Verify the signature and provenance
 
