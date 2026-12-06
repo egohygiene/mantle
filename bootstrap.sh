@@ -32,16 +32,29 @@ exec python3 -I - "$@" <<'PYTHON'
 # Copyright 2026 Ego Hygiene
 # SPDX-License-Identifier: MIT
 """Trusted standalone orchestration. Never import or run downloaded code."""
+import sys
+
+if sys.platform not in {"linux", "darwin"}:
+    print("[mantle:bootstrap:error] Linux/WSL and macOS are supported; on Windows, "
+          "run this bootstrap using Linux Python inside WSL. Native Windows, "
+          "MSYS2 and Git Bash bootstrap is unsupported.", file=sys.stderr)
+    sys.exit(69)
+
+try:
+    import resource
+except ImportError:
+    print("[mantle:bootstrap:error] Python with POSIX resource-limit support is required; "
+          "install a complete Linux/macOS Python independently and retry.", file=sys.stderr)
+    sys.exit(69)
+
 import gzip
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import resource
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 

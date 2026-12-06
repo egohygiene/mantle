@@ -34,8 +34,9 @@ shell starts.
 ## Portable release bootstrap
 
 The standalone [`bootstrap.sh`](../bootstrap.sh) prepares the convenient
-POSIX shell entrypoint for Linux/WSL and macOS. Native PowerShell remains a
-separate future surface; MSYS2/Git Bash bootstrap behavior is unqualified.
+POSIX shell entrypoint for Linux/WSL and macOS. Native Windows Python, including
+Python reached through MSYS2/Git Bash, is rejected with an actionable error; use
+Linux Python inside WSL. Native PowerShell remains a separate future surface.
 **No Mantle release is currently published.** These download commands become
 usable only after a separately approved authentic release is published.
 
@@ -43,7 +44,10 @@ Install Python 3.9+, Bash 3.2+, curl or wget, Cosign 3.0.6+, and GitHub CLI
 2.68.1+ independently before using the bootstrap. The GitHub CLI must support
 `attestation verify` with certificate identity, source digest/ref, local bundle
 and hosted-runner checks. Missing tools produce an actionable failure; the
-bootstrap never installs its verifiers or requests privilege.
+bootstrap never installs its verifiers or requests privilege. Local-bundle
+verification with this GitHub CLI does not require `gh auth login` or a token;
+the official [v2.68.1 auth regression test](https://github.com/cli/cli/blob/fc19ff321a4b7f4198f788f08da20249c7950fbd/pkg/cmd/attestation/verify/verify_test.go#L333)
+checks that `--bundle` bypasses login preflight. HTTPS access is still required.
 
 After publication, the latest-release convenience route is:
 

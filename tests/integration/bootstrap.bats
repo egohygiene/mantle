@@ -299,3 +299,21 @@ PY
 	[[ "$(cat "${retained}/sentinel")" == 'existing destination bytes' ]]
 	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
 }
+
+@test "bootstrap rejects native Windows Python with an actionable WSL error" {
+	export BOOTSTRAP_REAL_PYTHON
+	BOOTSTRAP_REAL_PYTHON="$(command -v python3)"
+	cat >"${BOOTSTRAP_BIN}/python3" <<'STUB'
+#!/bin/sh
+# Simulate Python's platform value without claiming a native Windows execution.
+shift 2
+exec "$BOOTSTRAP_REAL_PYTHON" -I -c 'import sys; sys.platform = "win32"; exec(compile(sys.stdin.read(), "bootstrap-platform-fixture", "exec"))' "$@"
+STUB
+	chmod 0755 "${BOOTSTRAP_BIN}/python3"
+	run /bin/sh "${BOOTSTRAP}" --pin 0.1.2
+	[[ "${status}" == 69 ]]
+	assert_output_contains 'Linux Python inside WSL'
+	assert_output_not_contains 'Traceback'
+	[[ ! -s "${BOOTSTRAP_DOWNLOADS}" ]]
+	assert_file_not_exists "${BOOTSTRAP_INSTALLED}"
+}
