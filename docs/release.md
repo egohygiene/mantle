@@ -88,8 +88,9 @@ names; it cannot detect a deleted and reused repository name.
 Installer arguments such as `--shell`, `--prefix`, `--dry-run`,
 `--environment-diff`, `--no-shell-hook` and `--update` are forwarded literally
 alongside the exact pin. `--dry-run` still downloads and authenticates the release
-before the installer previews its changes. Bootstrap installation supports
-`--method copy`; use a checkout for development symlinks because temporary
+before the installer previews its changes. Bootstrap installation explicitly selects
+`--method copy`, including updates of an existing development symlink install;
+use a checkout for development symlinks because temporary
 downloads are removed on exit. The installer continues to own prefixes, hooks,
 updates and recovery. Run status/doctor/enable/disable/uninstall through the
 installed `install.sh`. No shell preference or existing application state is

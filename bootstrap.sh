@@ -182,6 +182,7 @@ def main():
     version = None
     expected_revision = None
     download_only = None
+    method_explicit = False
     index = 0
     value_options = {"--pin", "--source-revision", "--download-only", "--prefix", "--shell", "--method"}
     flags = {"--dry-run", "--environment-diff", "--no-shell-hook", "--update"}
@@ -203,8 +204,10 @@ def main():
                 if download_only is not None or not value:
                     fail("--download-only requires one new destination directory")
                 download_only = Path(value)
-            elif option == "--method" and value != "copy":
-                fail("bootstrap supports --method copy only; use a source checkout for symlink mode")
+            elif option == "--method":
+                if value != "copy":
+                    fail("bootstrap supports --method copy only; use a source checkout for symlink mode")
+                method_explicit = True
             if option not in {"--source-revision", "--download-only"}:
                 forwarded.extend([option, value])
             index += 2
@@ -347,6 +350,8 @@ def main():
                     shutil.copyfileobj(contents, output)
             print("[mantle:bootstrap] Verified release retained in " + str(download_only), file=sys.stderr)
             return 0
+        if not method_explicit:
+            forwarded = ["--method", "copy"] + forwarded
         if version is None:
             forwarded = ["--pin", selected] + forwarded
         return subprocess.run([commands["bash"], str(payload / "install.sh")] + forwarded, check=False).returncode

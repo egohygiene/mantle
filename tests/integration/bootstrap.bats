@@ -116,7 +116,7 @@ import sys
 def arguments(path):
     return Path(path).read_bytes().decode().split("\0")[:-1]
 
-assert arguments(sys.argv[1]) == ["--pin", "0.1.2", "--shell", "bash", "--no-shell-hook"]
+assert arguments(sys.argv[1]) == ["--pin", "0.1.2", "--method", "copy", "--shell", "bash", "--no-shell-hook"]
 cosign, gh = arguments(sys.argv[2]), arguments(sys.argv[3])
 identity = "https://github.com/egohygiene/mantle/.github/workflows/release.yml@refs/heads/main"
 assert cosign[0] == "verify-blob"
