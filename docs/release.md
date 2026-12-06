@@ -4,8 +4,9 @@ Mantle defines portable source distributions. This source candidate prepares a
 manual release path; no published Mantle release or current signature is claimed.
 A future approved release must be pinned by its exact semantic version,
 checksummed, signed with GitHub Actions OIDC through Sigstore, and accompanied
-by GitHub build provenance. Mantle does not install itself by
-executing a mutable remote script.
+by GitHub build provenance. A standalone POSIX shell bootstrap now prepares
+an explicit convenience route from reviewed bootstrap code to the exact verified
+release bundle; the existing Bash installer remains the lifecycle owner.
 
 `v1.0.0` is the proposed first stable release. Source checkouts retain
 `0.1.0-dev`; packaging derives the archive version from the exact selected tag.
@@ -29,6 +30,75 @@ Activation is additive: Mantle writes only its marked block or its own Fish
 fragment. It never replaces a system shell, calls `chsh`, changes shell
 preferences, runs with elevated privilege, or contacts the network while a
 shell starts.
+
+## Portable release bootstrap
+
+The standalone [`bootstrap.sh`](../bootstrap.sh) prepares the convenient
+POSIX shell entrypoint for Linux/WSL and macOS. Native PowerShell remains a
+separate future surface; MSYS2/Git Bash bootstrap behavior is unqualified.
+**No Mantle release is currently published.** These download commands become
+usable only after a separately approved authentic release is published.
+
+Install Python 3.9+, Bash 3.2+, curl or wget, Cosign 3.0.6+, and GitHub CLI
+2.68.1+ independently before using the bootstrap. The GitHub CLI must support
+`attestation verify` with certificate identity, source digest/ref, local bundle
+and hosted-runner checks. Missing tools produce an actionable failure; the
+bootstrap never installs its verifiers or requests privilege.
+
+After publication, the latest-release convenience route is:
+
+```sh
+curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+  "https://raw.githubusercontent.com/egohygiene/mantle/main/bootstrap.sh" |
+  sh -s -- --shell bash
+```
+
+This explicitly trusts the bootstrap code served from mutable `main`.
+Artifact verification cannot authenticate a bootstrap that the user already
+chose to execute. For a reviewable, version-pinned download-first route:
+
+```sh
+export MANTLE_VERSION="1.0.0"
+curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+  --output "mantle-bootstrap.sh" \
+  "https://raw.githubusercontent.com/egohygiene/mantle/v${MANTLE_VERSION}/bootstrap.sh"
+# Review mantle-bootstrap.sh before executing it.
+sh "./mantle-bootstrap.sh" --pin "${MANTLE_VERSION}" --shell bash
+```
+
+For an independently reviewed source pin, fetch the bootstrap by its full source
+commit instead of its tag and additionally pass `--source-revision FULL_COMMIT`.
+`--pin` accepts only one exact stable version without `v`; omitting it resolves
+GitHub's latest stable release once. The bootstrap freezes that exact tag,
+resolves and peels its tag object to a full commit, then downloads only fixed
+URLs for that release. It validates the outer checksum and complete Relay
+inventory, safely extracts only data from the outer bundle, and requires both
+Cosign's exact release-workflow identity and GitHub provenance for that tag's
+source digest, `refs/heads/main`, and GitHub-hosted runners. The source archive
+is extracted only after both verifiers succeed. Its version and inert receipt
+must also match the selected tag and source.
+
+Download, JSON, checksum, signature, provenance and extraction failures stop
+before installer execution. Extraction rejects links, special files, traversal,
+duplicate normalized members and file/directory conflicts, with a 256 MiB
+compressed/expanded limit and 20,000-member limit. No checksum or status JSON is
+treated as cryptographic proof. GitHub CLI's local-bundle mode binds repository
+names; it cannot detect a deleted and reused repository name.
+
+Installer arguments such as `--shell`, `--prefix`, `--dry-run`,
+`--environment-diff`, `--no-shell-hook` and `--update` are forwarded literally
+alongside the exact pin. `--dry-run` still downloads and authenticates the release
+before the installer previews its changes. Bootstrap installation supports
+`--method copy`; use a checkout for development symlinks because temporary
+downloads are removed on exit. The installer continues to own prefixes, hooks,
+updates and recovery. Run status/doctor/enable/disable/uninstall through the
+installed `install.sh`. No shell preference or existing application state is
+migrated.
+
+Bootstrap downloads and external evidence are temporary. Deployments that must
+retain an audit record should use the manual download/verification route below
+and preserve its evidence independently. The installed receipt remains inert
+context and does not itself assert verification.
 
 ## Verify and install a pinned release
 
@@ -74,10 +144,17 @@ cosign verify-blob \
 ```
 
 GitHub also stores a signed build provenance attestation for each release
-archive. If the GitHub CLI is available, verify it with:
+archive. Require GitHub CLI 2.68.1+ and verify against the independently reviewed
+full source commit, using the local bundle:
 
 ```sh
-gh attestation verify "mantle-${MANTLE_VERSION}.tar.gz" --repo "egohygiene/mantle"
+export MANTLE_SOURCE_REVISION="FULL_REVIEWED_SOURCE_COMMIT"
+gh attestation verify "mantle-${MANTLE_VERSION}.tar.gz" \
+  --bundle "attestation.sigstore.json" --repo "egohygiene/mantle" \
+  --cert-identity "https://github.com/egohygiene/mantle/.github/workflows/release.yml@refs/heads/main" \
+  --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
+  --source-ref "refs/heads/main" --source-digest "${MANTLE_SOURCE_REVISION}" \
+  --deny-self-hosted-runners
 ```
 
 Checksum verification detects download corruption; the Sigstore bundle and

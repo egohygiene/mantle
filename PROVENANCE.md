@@ -131,3 +131,15 @@ implementation within the existing release-tooling layer. Source-file SPDX
 inventory reports checksums and `NOASSERTION` license conclusions; it does not
 relicense artwork or certify optional host/runtime dependencies. Original
 Identity and Incompris assets remain unchanged.
+
+## Portable release bootstrap
+
+`bootstrap.sh` and its synthetic offline fixtures are original first-party
+implementation under MIT; no Starship or other installer source is copied.
+The standalone POSIX shell launcher embeds trusted Python orchestration so it
+can validate release data before importing or executing any downloaded source.
+It consumes the existing immutable Mantle/Relay release contract described
+above. Cosign and GitHub CLI remain independently installed external verifiers;
+fixture stubs establish control flow and failure behavior, never successful
+cryptographic qualification. No published Mantle release or signature is
+inferred from bootstrap source or fixtures.

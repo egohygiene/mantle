@@ -40,6 +40,7 @@ contracts. [PROVENANCE.md](PROVENANCE.md) records source lineage and imports.
 | `runtime/shells/fish/runtime.fish` | Public native Fish entrypoint with explicit `MANTLE_ROOT`. |
 | `bin/mantle` | Public process dispatcher for `mantle <command>`. |
 | Flat `bin/` utilities | Existing external CLI contracts, with their own languages and dependencies. |
+| `bootstrap.sh` | Standalone POSIX shell release downloader/verifier; invokes the authenticated installer and owns no lifecycle state. |
 | `install.sh` | Public installation and lifecycle interface; manages only its owned payload and activation hooks. |
 | `lib/core/`, `lib/bash/`, `lib/modules.sh` | Reusable shell functions and module-loading APIs; preserve tested public functions and source guards. |
 | `lib/extensions/` | Optional libraries loaded explicitly into the caller's Bash/Zsh session. |
