@@ -1,5 +1,27 @@
 # Mantle continuity
 
+## Contact-sheet merge preparation — 2026-12-06
+
+- The maintainer requested integration of the completed source queue, including
+  [PR #61](https://github.com/egohygiene/mantle/pull/61). Its inspected head was
+  `33b098a6d88f04f3effa189561c81154e9939a6e`, with main still at
+  `b6db5316530b4db34a475206f2e71317bbe36d6e`. The documented layout and image
+  bounds remain unchanged; no release or real-machine migration is selected.
+- Hosted Linux and macOS jobs failed the new geometry-refusal test because it
+  depended on an installed FFmpeg even though no rendering should occur.
+  Reproduced exit 127 with media tools absent from PATH, then repaired the
+  fixture with a recording FFmpeg stub and an assertion of zero renderer calls.
+  Runtime source bytes are unchanged from the independently reviewed candidate.
+- Current Linux checks: all 15 extractor cases pass with synthetic FFmpeg media;
+  without media tools, eight controls pass and seven media cases explicitly skip.
+  The geometry control fails before the fixture repair and passes afterward.
+  Canonical local static validation passes six available groups, with Fish,
+  ShellCheck and shdoc unavailable. Whitespace checks pass.
+- These checks do not retime the November30 full-suite receipts below, erase
+  the original hosted failures, or qualify native macOS execution. No workflow
+  was manually dispatched. The next action is the authorized SHA-guarded source
+  merge; fresh automatic job results remain separately observable in the PR.
+
 ## Contact-sheet source candidate — 2026-11-30
 
 - Issue [#55](https://github.com/egohygiene/mantle/issues/55), branch

@@ -150,6 +150,8 @@ image_pixel() {
 
 @test "extract-frames bounds sheet dimensions and total pixels before writing even with all frames" {
 	touch "${WORK_DIR}/input.mkv"
+	# Geometry refusal needs no media renderer, including on hosts without FFmpeg.
+	make_recording_stub ffmpeg 99 "must not render invalid geometry"
 	make_stub ffprobe 0 "7"
 	run_bin extract-frames --contact-sheet --sheet-columns 32 --sheet-tile 1024x80 \
 		--output "${WORK_DIR}/frames" "${WORK_DIR}/input.mkv"
@@ -165,6 +167,7 @@ image_pixel() {
 		--output "${WORK_DIR}/frames" "${WORK_DIR}/input.mkv"
 	[[ "$status" == 2 ]]
 	assert_output_contains "pixels per side"
+	[[ $(recording_stub_calls ffmpeg) == 0 ]]
 	[[ ! -e "${WORK_DIR}/frames" ]]
 }
 
