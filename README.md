@@ -34,6 +34,21 @@ keys, RubyGems behavior, completions, extensions and initialization details.
 
 ## Quick start
 
+A [verified release bootstrap](docs/release.md#portable-release-bootstrap) is
+prepared for Linux/WSL and macOS. It requires independently installed Python
+3.9+, Bash 3.2+, curl/wget, Cosign 3.0.6+ and GitHub CLI 2.68.1+.
+**No Mantle release is currently published.** After approved publication:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL \
+  "https://raw.githubusercontent.com/egohygiene/mantle/main/bootstrap.sh" |
+  sh -s -- --shell bash
+```
+
+This convenience command trusts mutable bootstrap source and authenticates the
+exact release before invoking its installer. The release guide also provides a
+version-pinned download-first route and `--source-revision` pinning.
+
 Use Git and Bash 3.2+ or Zsh to try the current source in one shell session:
 
 ```sh
@@ -83,7 +98,8 @@ See [platform notes](platforms/README.md), the
 
 Shell initialization and copy installation do not require Python. Python 3.9+
 is needed for storage, archives, profile/catalog JSON inspection, HLS commands
-and release packaging. HLS downloading additionally requires FFmpeg/ffprobe
+and release packaging; the optional network bootstrap requires Python 3.9+ and
+its documented cryptographic verifiers. HLS downloading additionally requires FFmpeg/ffprobe
 with segment retry support (FFmpeg 6.1+). Optional tool prerequisites remain
 command-specific; inspect `mantle help <command>` before use.
 

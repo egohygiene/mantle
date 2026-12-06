@@ -11,6 +11,15 @@ revisions; see [v1 readiness](docs/v1-readiness.md).
 
 ## [Unreleased]
 
+### Added
+
+- A standalone POSIX shell release bootstrap for Linux/WSL and macOS, with
+  exact/latest stable selection, independently resolved source pins, mandatory
+  Cosign and GitHub provenance verification, bounded archive extraction and
+  literal forwarding to the existing Bash installer.
+- Offline bootstrap regressions for transport, release metadata, version/source
+  selection, checksum/signature/provenance failures and hostile archives.
+
 ## [1.0.0] - 2026-11-23
 
 ### Added

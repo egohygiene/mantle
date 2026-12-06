@@ -276,6 +276,7 @@ _load_source_inventory() {
 
 	BASH_FILES=("${MANTLE_ROOT}/install.sh")
 	POSIX_FILES=(
+		"${MANTLE_ROOT}/bootstrap.sh"
 		"${MANTLE_ROOT}/runtime/shared/runtime.sh"
 		"${MANTLE_ROOT}/runtime/shells/posix/runtime.sh"
 	)

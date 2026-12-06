@@ -6,6 +6,7 @@
 path	layer	visibility	owner	allowed_dependencies
 .shellrc	shell-entrypoint	public	initialization	initialization
 bin/	cli-entrypoint	public	cli	none
+bootstrap.sh	bootstrap-entrypoint	public	installation	none
 install.sh	install-entrypoint	public	installation	shell-entrypoint
 init/	initialization	internal	initialization	initialization,config-library,core-library,extension-library,module-loader,platform,shared-runtime,shell-runtime
 lib/core/	core-library	public	runtime	none

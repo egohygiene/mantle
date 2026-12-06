@@ -16,7 +16,7 @@ architecture_rows() {
 }
 
 maintained_architecture_files() {
-	printf "%s\n" ".shellrc" "install.sh"
+	printf "%s\n" ".shellrc" "install.sh" "bootstrap.sh"
 	find "${MANTLE_ROOT}/bin" -maxdepth 1 -type f -print | sed "s#^${MANTLE_ROOT}/##"
 	find "${MANTLE_ROOT}/init" \
 		"${MANTLE_ROOT}/lib" \
