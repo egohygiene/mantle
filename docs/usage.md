@@ -168,6 +168,39 @@ detects failed required resources, and publishes only after ffprobe validation.
 See the [HLS download contract](../docs/hls-download.md) for diagnostics, retries,
 credential handling, interruption, and the ordinary AES-128/DRM boundary.
 
+### Frame extraction and contact sheets
+
+The standalone `extract-frames` utility samples a local video into numbered PNGs,
+including the exact first and last decoded frame. It uses Bash 3.2+, FFmpeg and
+FFprobe; shell startup does not need those media tools.
+
+```sh
+./bin/extract-frames --frames 10 --output clip-frames clip.mp4
+./bin/extract-frames --frames 10 --contact-sheet --sheet-columns 4 \
+  --sheet-tile 320x180 --output clip-preview clip.mp4
+./bin/extract-frames --dry-run --contact-sheet clip.mp4
+```
+
+Contact sheets are off by default. `--contact-sheet` adds `contact-sheet.png`
+alongside the unchanged numbered sample sequence and `first.png`/`last.png`
+aliases. The preview reads only the accepted numbered PNGs, left-to-right then
+top-to-bottom. Each tile preserves display aspect ratio with black padding;
+unused tiles in the final row are black. It does not resample the video or add
+an ImageMagick dependency.
+
+`--sheet-columns` accepts 1–32 columns (default 4); `--sheet-tile WIDTHxHEIGHT`
+accepts dimensions from 1–2048 pixels (default 320x180). Both require
+`--contact-sheet`. The resolved sheet must fit within 16384 pixels per side and
+16777216 total pixels. Plans exceeding those limits fail before extraction or
+output creation, including `--all`; use smaller tiles or adjust the columns.
+`--dry-run` reports the resolved geometry using FFprobe without invoking FFmpeg.
+
+Extraction and sheet generation complete in the same private staging directory.
+Existing output is refused unless `--force` is explicit. A failed sheet build
+leaves the source and previous destination intact; a publication failure restores
+the displaced destination. The sheet is published only with the completed frame
+set. Run `./bin/extract-frames --help` for sampling and exit-code details.
+
 ## Configuration
 
 ### Runtime profiles

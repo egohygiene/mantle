@@ -1,5 +1,51 @@
 # Mantle continuity
 
+## Contact-sheet merge preparation — 2026-12-06
+
+- The maintainer requested integration of the completed source queue, including
+  [PR #61](https://github.com/egohygiene/mantle/pull/61). Its inspected head was
+  `33b098a6d88f04f3effa189561c81154e9939a6e`, with main still at
+  `b6db5316530b4db34a475206f2e71317bbe36d6e`. The documented layout and image
+  bounds remain unchanged; no release or real-machine migration is selected.
+- Hosted Linux and macOS jobs failed the new geometry-refusal test because it
+  depended on an installed FFmpeg even though no rendering should occur.
+  Reproduced exit 127 with media tools absent from PATH, then repaired the
+  fixture with a recording FFmpeg stub and an assertion of zero renderer calls.
+  Runtime source bytes are unchanged from the independently reviewed candidate.
+- Current Linux checks: all 15 extractor cases pass with synthetic FFmpeg media;
+  without media tools, eight controls pass and seven media cases explicitly skip.
+  The geometry control fails before the fixture repair and passes afterward.
+  Canonical local static validation passes six available groups, with Fish,
+  ShellCheck and shdoc unavailable. Whitespace checks pass.
+- These checks do not retime the November30 full-suite receipts below, erase
+  the original hosted failures, or qualify native macOS execution. No workflow
+  was manually dispatched. The next action is the authorized SHA-guarded source
+  merge; fresh automatic job results remain separately observable in the PR.
+
+## Contact-sheet source candidate — 2026-11-30
+
+- Issue [#55](https://github.com/egohygiene/mantle/issues/55), branch
+  `feat/55-contact-sheet`, based on main `b6db5316530b4db34a475206f2e71317bbe36d6e`.
+  The containing commit is a draft source candidate, not a release or adoption receipt.
+- `extract-frames --contact-sheet` renders the accepted numbered PNGs into a
+  deterministic, aspect-preserving black-padded preview inside the existing
+  staging transaction. Default extraction stays unchanged. Columns/tile options
+  and resolved per-side/total-pixel bounds are validated before output creation.
+- Local Linux x86_64 / Bash 5.2 / FFmpeg 7.1.5: all four behavioral suites pass
+  (1,025 cases: 984 passes, 41 explicit skips, zero failures). The initial full
+  runner's only failing group was formatting; canonical case indentation was
+  corrected, then all seven available static groups and all 15 focused extractor
+  cases passed. Fish syntax and shdoc parsing remain unavailable-tool skips.
+- Six profiles and 90 catalog commands validate. Independent source review,
+  ShellCheck 0.11, canonical shfmt 3.8, synthetic preview inspection and whitespace
+  checks pass. Native macOS/Bash 3.2 and another FFmpeg build were not executed.
+- Next: review the draft's defaults (four 320x180 tiles per row, 16,777,216-pixel
+  sheet cap) and merge only after maintainer review. No hosted dispatch, version
+  promotion, tag, signing, publication or real machine migration was performed.
+
+Earlier dated receipts below retain their original sources and do not qualify
+this new feature.
+
 ## v1 candidate qualification — 2026-11-23
 
 - Goal: prepare the first stable `v1.0.0` before the later application-by-application
