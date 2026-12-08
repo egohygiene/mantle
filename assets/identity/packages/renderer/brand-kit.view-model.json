@@ -9,8 +9,8 @@
   "release": {
     "version": "1.0.0",
     "profileVersion": "1.0.0",
-    "sourceDigest": "fb5b86b632cb47eb160b13da92742687f5e76148b6d5300239a601b7d29147e8",
-    "immutableId": "sha256:fb5b86b632cb47eb160b13da92742687f5e76148b6d5300239a601b7d29147e8",
+    "sourceDigest": "1c66805c5d7c9106e4f34c341ef50a82e448c3a5d3fb2427088a527b3fd73936",
+    "immutableId": "sha256:1c66805c5d7c9106e4f34c341ef50a82e448c3a5d3fb2427088a527b3fd73936",
     "status": "generated"
   },
   "tokens": [
@@ -180,12 +180,12 @@
   "assets": [
     {
       "id": "mark",
-      "label": "Mark",
+      "label": "Mantle layered shell mark",
       "mediaType": "image/svg+xml",
       "sha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
       "altText": "Three nested prompt chevrons wrap a bright command cursor on a dark rounded square.",
       "dimensions": "64 × 64 SVG viewBox units",
-      "intendedUse": "Primary scalable brand mark for approved product surfaces.",
+      "intendedUse": "Use only the approved source or verified generated projections.",
       "safeZone": null,
       "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" role=\"img\" aria-labelledby=\"title desc\">\n  <title id=\"title\">Mantle layered shell mark</title>\n  <desc id=\"desc\">Three nested prompt chevrons wrap a bright command cursor on a dark rounded square.</desc>\n  <defs>\n    <linearGradient id=\"mantle-accent\" x1=\"10\" x2=\"54\" y1=\"12\" y2=\"52\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0\" stop-color=\"#38bdf8\"/>\n      <stop offset=\"0.52\" stop-color=\"#818cf8\"/>\n      <stop offset=\"1\" stop-color=\"#f472b6\"/>\n    </linearGradient>\n  </defs>\n  <rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#020617\"/>\n  <path d=\"M14 17 27 32 14 47M24 17l13 15-13 15M41 43h10\" fill=\"none\" stroke=\"url(#mantle-accent)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>\n</svg>\n",
       "availability": "generated-download",
@@ -201,7 +201,16 @@
         "source": "https://github.com/egohygiene/mantle/issues/27",
         "capturedAt": "2026-08-31T12:11:03Z"
       },
-      "approval": "approve-mantle-mark"
+      "approval": "approve-mantle-mark",
+      "usage": {
+        "safeZone": "Keep one quarter of the mark width clear on every side.",
+        "minimumSize": "16 CSS pixels.",
+        "restrictions": [
+          "Do not stretch, rotate, remove layers, or recolor outside approved tokens."
+        ]
+      },
+      "kind": "mark",
+      "notes": "Use only the approved source or verified generated projections."
     }
   ],
   "guidance": {
@@ -621,6 +630,88 @@
       "path": "packages/guidance/README.md",
       "mediaType": "text/markdown",
       "intendedUse": "Human-readable projection of canonical guidance."
+    }
+  ],
+  "downloads": [
+    {
+      "id": "core-mark-svg",
+      "label": "Core Mark Svg",
+      "path": "brand/mark.svg",
+      "mediaType": "image/svg+xml",
+      "profile": "core",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "64 × 64 SVG viewBox units"
+    },
+    {
+      "id": "github-social-preview",
+      "label": "Github Social Preview",
+      "path": "github/social-preview.png",
+      "mediaType": "image/png",
+      "profile": "github",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "1280 × 640 pixels"
+    },
+    {
+      "id": "pwa-icon-192",
+      "label": "Pwa Icon 192",
+      "path": "pwa/icon-192.png",
+      "mediaType": "image/png",
+      "profile": "pwa",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "192 × 192 pixels"
+    },
+    {
+      "id": "pwa-icon-512",
+      "label": "Pwa Icon 512",
+      "path": "pwa/icon-512.png",
+      "mediaType": "image/png",
+      "profile": "pwa",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "512 × 512 pixels"
+    },
+    {
+      "id": "pwa-maskable-512",
+      "label": "Pwa Maskable 512",
+      "path": "pwa/icon-maskable-512.png",
+      "mediaType": "image/png",
+      "profile": "pwa",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "512 × 512 pixels"
+    },
+    {
+      "id": "web-favicon-32",
+      "label": "Web Favicon 32",
+      "path": "web/favicon-32.png",
+      "mediaType": "image/png",
+      "profile": "web",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "32 × 32 pixels"
+    },
+    {
+      "id": "web-favicon-64",
+      "label": "Web Favicon 64",
+      "path": "web/favicon-64.png",
+      "mediaType": "image/png",
+      "profile": "web",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "64 × 64 pixels"
+    },
+    {
+      "id": "web-favicon-svg",
+      "label": "Web Favicon Svg",
+      "path": "web/favicon.svg",
+      "mediaType": "image/svg+xml",
+      "profile": "web",
+      "sourceAssetId": "mark",
+      "sourceSha256": "88ca2ab2450bb58a66418eb08f9eff5e5271975a27547bdbfe359be27cd64be8",
+      "dimensions": "64 × 64 SVG viewBox units"
     }
   ]
 }

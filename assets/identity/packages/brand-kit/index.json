@@ -2,7 +2,7 @@
   "schema": "identity.brand-kit-package/v1",
   "version": "1.0.0",
   "projectId": "mantle",
-  "sourceDigest": "fb5b86b632cb47eb160b13da92742687f5e76148b6d5300239a601b7d29147e8",
+  "sourceDigest": "1c66805c5d7c9106e4f34c341ef50a82e448c3a5d3fb2427088a527b3fd73936",
   "profiles": [
     "core",
     "web",
@@ -71,7 +71,7 @@
       "bytes": 1425
     },
     "tokens/tokens.json": {
-      "sha256": "e93869519aeaf22d8461304924ea07a8a2a2b023dcab0872a4c6204c05d4db1a",
+      "sha256": "f880f86abc7428167fa2dbcdee83b8a623e256691c779e33869be095626aba37",
       "bytes": 5140
     }
   }
