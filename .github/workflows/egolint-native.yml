@@ -1,0 +1,46 @@
+---
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+
+name: EgoLint shared native trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Start with native fast; broader profiles may prepare host providers.
+        type: choice
+        options: [fast, holistic, security, dependency-debt]
+        default: fast
+      enforcement:
+        description:
+          Observe retains findings; ratchet needs reviewed consumer baseline configuration.
+        type: choice
+        options: [observe, manual, ratchet, enforce]
+        default: observe
+      config:
+        description: Optional consumer-relative TOML; empty uses normal EgoLint discovery.
+        type: string
+        default: ""
+      evaluation_date:
+        description: Optional YYYY-MM-DD; required for ratchet review expiry.
+        type: string
+        default: ""
+      retain_reports:
+        description: Explicitly retain canonical JSON/SARIF for repository readers for three days.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    uses: egohygiene/relay/.github/workflows/egolint-native.yml@dd260941181a72a9c16944b9e922067398e81bbd
+    with:
+      profile: "${{ inputs.profile }}"
+      enforcement: "${{ inputs.enforcement }}"
+      config: "${{ inputs.config }}"
+      evaluation-date: "${{ inputs.evaluation_date }}"
+      retain-reports: "${{ inputs.retain_reports }}"
+      artifact-retention-days: 3
