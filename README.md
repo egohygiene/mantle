@@ -15,6 +15,7 @@ candidate qualification and the separate publication gates.
 
 [Quick start](#quick-start) · [Usage](docs/usage.md) ·
 [Architecture](ARCHITECTURE.md) · [Validation](tests/README.md) ·
+[Native lint trial](docs/lint-trial.md) ·
 [Release and recovery](docs/release.md) · [v1 readiness](docs/v1-readiness.md) ·
 [Roadmap](#roadmap)
 
