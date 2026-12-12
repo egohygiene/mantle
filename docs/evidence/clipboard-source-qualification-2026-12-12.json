@@ -1,0 +1,65 @@
+{
+  "additional_checks": {
+    "catalog_records": 90,
+    "changed_shellcheck_files": [
+      "bin/cb",
+      "tests/bin/helpers/clipboard.bash"
+    ],
+    "profiles": 6,
+    "python_fixture_ruff": "passed",
+    "whitespace": "passed"
+  },
+  "archive": {
+    "extracted_clipboard_cases_passed": 32,
+    "members": 575,
+    "published": false,
+    "sha256": "df30fbb573743fa5e4d924866188450f0c722b77c4ef3b6692d9bbd2900b363a",
+    "source_revision": "125852a7a9587fd1f030e0d0759c5fe714e6f3b4",
+    "version_label": "1.0.0"
+  },
+  "base_revision": "9b2eb5d6206ed45a45f4642bf7c33ae96133e278",
+  "focused_clipboard": {
+    "cases": 32,
+    "passed": 32,
+    "real_clipboard_access": false,
+    "terminal_capture": "private-PTY-without-terminal-emulator"
+  },
+  "functional_revision": "125852a7a9587fd1f030e0d0759c5fe714e6f3b4",
+  "limits": [
+    "Linux x86_64 source and controlled-provider qualification; no native macOS, Windows, Android/PRoot or live clipboard roundtrip.",
+    "OSC 52 captures establish bounded emitted bytes, not actual terminal/tmux acceptance.",
+    "Full local runner skipped 43 optional cases and three unavailable static tools. Targeted ShellCheck0.8.0 ran separately on changed shell files.",
+    "No hosted Actions, act, release signing, publication, private-machine migration or policy promotion.",
+    "Archive binds the functional checkpoint. Later handoff/evidence-only commits do not change its runtime inputs."
+  ],
+  "local_runner": {
+    "command": "./tests/run.sh --local all",
+    "exit_code": 0,
+    "explicit_test_skips": 43,
+    "failed_groups": 0,
+    "passed_groups": 10,
+    "static_tool_skips": [
+      "fish",
+      "shellcheck",
+      "shdoc"
+    ],
+    "tap_records": 1064,
+    "test_passes": 1021
+  },
+  "reconciliation_issue": "https://github.com/egohygiene/.github/issues/96",
+  "recorded_at": "2026-12-12T20:34:00.003017+00:00",
+  "schema_version": "mantle.clipboard-source-qualification/v1",
+  "source_files_sha256": {
+    "bin/cb": "1ab25ee2640d18e70f72aad5b3ad4a118106ec84adbad85babf5933d0e2490ed",
+    "tests/bin/cb.bats": "dfb1016569a4bdd90172c026e6ba98aeec40bcf67309b04c197ad3111fe513c3",
+    "tests/bin/helpers/clipboard.bash": "1de4e13b9d2c411ff07add99bb5173451ea435f15f815652c22da44c63abc8b5",
+    "tests/fixtures/clipboard/capture-pty.py": "957da73d059c6ad2077482815211e46b7f32327f876322e7d53e55abe174ddcc"
+  },
+  "tools": {
+    "bats_source_revision": "713504bc0224a19b3d7c7958c18dc07f64f54b44",
+    "bats_version": "1.12.0",
+    "ruff": "0.16.2",
+    "shfmt": "3.13.1",
+    "targeted_shellcheck": "0.8.0"
+  }
+}
