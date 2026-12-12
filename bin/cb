@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
 # shellcheck shell=bash
 
 set -euo pipefail
 
 readonly PROGRAM_NAME="cb"
-readonly VERSION="2.1.0"
+readonly VERSION="2.2.0"
 
 BACKEND_REQUEST="${CB_BACKEND:-auto}"
 FROM_FILE=""
 PRINT_BACKEND=false
+DOCTOR=false
+OPERATION=copy
 QUIET=false
+TERMUX_HOST_BIN="${CB_TERMUX_HOST_BIN:-}"
+OSC52_ENABLED="${CB_OSC52:-0}"
+OSC52_LIMIT="${CB_OSC52_MAX_BYTES:-100000}"
+OUTPUT_IS_TERMINAL=false
+[[ ! -t 1 ]] || OUTPUT_IS_TERMINAL=true
 declare -a INLINE_TEXT=()
 
 # @description Print CLI documentation.
@@ -20,14 +29,19 @@ Usage:
   cb [OPTIONS] [--] [TEXT ...]
   cb --file FILE [OPTIONS]
   command | cb [OPTIONS]
+  cb --read [OPTIONS]
+  cb [--read] --doctor [OPTIONS]
 
-Copy text, a file, or standard input to the system clipboard.
+Copy text, a file, or standard input; read or inspect an available clipboard.
 
 Options:
   --file FILE       Copy FILE. Use - to read standard input explicitly.
+  --read            Write clipboard contents to standard output.
   --backend NAME    Select auto, pbcopy, wl-copy, xclip, xsel, clip.exe,
-                    or powershell.exe (default: auto).
-  --print-backend   Print the selected backend without copying anything.
+                    powershell.exe, win32yank.exe, termux, termux-host,
+                    or osc52 (default: auto).
+  --print-backend   Print the selected backend without clipboard access.
+  --doctor          Inspect selected backend dependencies without access.
   --quiet           Suppress the success message.
   -h, --help        Show help and exit.
   --version         Show version and exit.
@@ -35,6 +49,10 @@ Options:
 
 Environment:
   CB_BACKEND        Default backend selection. --backend takes precedence.
+  CB_TERMUX_HOST_BIN Absolute bridge directory containing Termux clipboard
+                    commands, explicitly made executable in a PRoot guest.
+  CB_OSC52=1        Enable the copy-only terminal fallback (default: 0).
+  CB_OSC52_MAX_BYTES Maximum OSC 52 input, 1..100000 (default: 100000).
   DEBUG=1           Print backend diagnostics to standard error. Clipboard
                     content is never included in diagnostics.
 
@@ -42,13 +60,18 @@ Notes:
   Inline arguments are joined with one space and copied without a trailing
   newline. Use standard input or --file for byte-preserving input and for
   secrets that should not appear in the process argument list.
+  Reads require the backend's getter. clip.exe and osc52 are copy-only.
+  OSC 52 requires a non-dumb terminal on stdout; it never opens /dev/tty.
+  See docs/clipboard.md for bridge, platform and terminal limitations.
 
 Exit codes:
-  0    Content was copied, or backend inspection succeeded.
+  0    Copy, read, or backend inspection succeeded.
   64   Invalid command-line usage.
+  65   OSC 52 input exceeded the selected byte bound; nothing was emitted.
   66   An input file was unavailable or unreadable.
   69   No usable clipboard backend was detected.
   127  An explicitly requested backend was not installed.
+  Other nonzero backend statuses are preserved.
 EOF
 }
 
@@ -98,13 +121,85 @@ is_windows_shell() {
 	esac
 }
 
+# @description Return success in a native Termux environment.
+is_termux() {
+	[[ -z "${TERMUX_VERSION:-}" ]] || return 0
+	case "${PREFIX:-}" in
+	*/com.termux/files/usr) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
 # @description Validate a clipboard backend name.
 # @arg $1 string Backend name.
 # @return 0 for a supported name, 1 otherwise.
 backend_is_supported() {
 	case "$1" in
-	auto | pbcopy | wl-copy | xclip | xsel | clip.exe | powershell.exe) return 0 ;;
+	auto | pbcopy | wl-copy | xclip | xsel | clip.exe | powershell.exe | win32yank.exe | termux | termux-host | osc52) return 0 ;;
 	*) return 1 ;;
+	esac
+}
+
+# @description Validate literal configuration before inspecting optional tools.
+# @exitcode 64 If a setting is malformed or exceeds its fixed bound.
+validate_configuration() {
+	case "$OSC52_ENABLED" in
+	0 | 1) ;;
+	*) usage_error "CB_OSC52 must be 0 or 1" ;;
+	esac
+	case "$OSC52_LIMIT" in
+	'' | *[!0-9]*) usage_error "CB_OSC52_MAX_BYTES must be an integer from 1 to 100000" ;;
+	esac
+	((${#OSC52_LIMIT} <= 6)) || usage_error "CB_OSC52_MAX_BYTES exceeds its bound"
+	OSC52_LIMIT=$((10#$OSC52_LIMIT))
+	((OSC52_LIMIT >= 1 && OSC52_LIMIT <= 100000)) || usage_error "CB_OSC52_MAX_BYTES must be from 1 to 100000"
+	[[ -z "$TERMUX_HOST_BIN" || "$TERMUX_HOST_BIN" == /* ]] || usage_error "CB_TERMUX_HOST_BIN must be an absolute directory"
+}
+
+# @description Resolve one fixed provider executable for an operation.
+# @arg $1 string Backend name.
+# @arg $2 string copy or read.
+# @stdout Required command; never evaluated as shell code.
+backend_command() {
+	case "$1:$2" in
+	pbcopy:copy) printf '%s\n' pbcopy ;;
+	pbcopy:read) printf '%s\n' pbpaste ;;
+	wl-copy:copy) printf '%s\n' wl-copy ;;
+	wl-copy:read) printf '%s\n' wl-paste ;;
+	xclip:* | xsel:* | clip.exe:copy | powershell.exe:* | win32yank.exe:*) printf '%s\n' "$1" ;;
+	termux:copy) printf '%s\n' termux-clipboard-set ;;
+	termux:read) printf '%s\n' termux-clipboard-get ;;
+	termux-host:*)
+		[[ -n "$TERMUX_HOST_BIN" ]] || return 1
+		if [[ "$2" == read ]]; then
+			printf '%s/termux-clipboard-get\n' "${TERMUX_HOST_BIN%/}"
+		else
+			printf '%s/termux-clipboard-set\n' "${TERMUX_HOST_BIN%/}"
+		fi
+		;;
+	*) return 1 ;;
+	esac
+}
+
+# @description Check command presence and local gates without clipboard access.
+# @arg $1 string Backend name.
+# @arg $2 string copy or read.
+backend_is_ready() {
+	local command_name
+	case "$1:$2" in
+	clip.exe:read | osc52:read) return 1 ;;
+	osc52:copy)
+		[[ "$OSC52_ENABLED" == 1 && "$OUTPUT_IS_TERMINAL" == true && -n "${TERM:-}" && "$TERM" != dumb ]] || return 1
+		has_command dd && has_command base64 && has_command tr
+		;;
+	*)
+		command_name=$(backend_command "$1" "$2") || return 1
+		if [[ "$1" == termux-host ]]; then
+			[[ -f "$command_name" && -x "$command_name" ]]
+		else
+			has_command "$command_name"
+		fi
+		;;
 	esac
 }
 
@@ -113,46 +208,107 @@ backend_is_supported() {
 # @exitcode 69 If automatic detection finds no usable backend.
 # @exitcode 127 If an explicitly requested backend is unavailable.
 select_backend() {
+	local candidate
 	if [[ "$BACKEND_REQUEST" != auto ]]; then
-		if ! has_command "$BACKEND_REQUEST"; then
-			log_error "requested clipboard backend was not found: $BACKEND_REQUEST"
+		case "$BACKEND_REQUEST:$OPERATION" in
+		clip.exe:read | osc52:read)
+			log_error "selected backend is copy-only: $BACKEND_REQUEST"
+			return 69
+			;;
+		esac
+		if [[ "$BACKEND_REQUEST" == osc52 ]] &&
+			[[ "$OSC52_ENABLED" != 1 || "$OUTPUT_IS_TERMINAL" != true || -z "${TERM:-}" || "$TERM" == dumb ]]; then
+			log_error "osc52 requires CB_OSC52=1 and a non-dumb terminal on stdout"
+			return 69
+		fi
+		if ! backend_is_ready "$BACKEND_REQUEST" "$OPERATION"; then
+			log_error "requested clipboard backend lacks a usable $OPERATION command: $BACKEND_REQUEST"
 			return 127
 		fi
 		printf '%s\n' "$BACKEND_REQUEST"
 		return 0
 	fi
 
-	if is_macos && has_command pbcopy; then
+	# A configured host bridge is an explicit selection, not a GUI fallback.
+	if [[ -n "$TERMUX_HOST_BIN" ]]; then
+		if backend_is_ready termux-host "$OPERATION"; then
+			printf '%s\n' termux-host
+			return 0
+		fi
+		log_error "configured Termux host bridge lacks a usable $OPERATION command"
+		return 69
+	fi
+	if is_termux && backend_is_ready termux "$OPERATION"; then
+		printf '%s\n' termux
+		return 0
+	fi
+	if is_macos && backend_is_ready pbcopy "$OPERATION"; then
 		printf '%s\n' pbcopy
 		return 0
 	fi
 
 	if is_wsl || is_windows_shell; then
-		if has_command clip.exe; then
-			printf '%s\n' clip.exe
-			return 0
-		fi
-		if has_command powershell.exe; then
-			printf '%s\n' powershell.exe
-			return 0
-		fi
+		for candidate in win32yank.exe clip.exe powershell.exe; do
+			if backend_is_ready "$candidate" "$OPERATION"; then
+				printf '%s\n' "$candidate"
+				return 0
+			fi
+		done
 	fi
 
-	if [[ -n "${WAYLAND_DISPLAY:-}" ]] && has_command wl-copy; then
+	if [[ -n "${WAYLAND_DISPLAY:-}" ]] && backend_is_ready wl-copy "$OPERATION"; then
 		printf '%s\n' wl-copy
 		return 0
 	fi
-	if [[ -n "${DISPLAY:-}" ]] && has_command xclip; then
+	if [[ -n "${DISPLAY:-}" ]] && backend_is_ready xclip "$OPERATION"; then
 		printf '%s\n' xclip
 		return 0
 	fi
-	if [[ -n "${DISPLAY:-}" ]] && has_command xsel; then
+	if [[ -n "${DISPLAY:-}" ]] && backend_is_ready xsel "$OPERATION"; then
 		printf '%s\n' xsel
 		return 0
 	fi
+	if backend_is_ready osc52 "$OPERATION"; then
+		printf '%s\n' osc52
+		return 0
+	fi
 
-	log_error "no usable clipboard backend was detected"
+	log_error "no usable clipboard backend was detected for $OPERATION"
 	return 69
+}
+
+# @description Inspect selected command availability without executing providers.
+# @arg $1 string Backend name.
+# @stdout Backend, operation and dependency availability; no environment values.
+inspect_backend() {
+	local copy_status=missing read_status=missing
+	if backend_is_ready "$1" copy; then copy_status=available; fi
+	if backend_is_ready "$1" read; then read_status=available; fi
+	case "$1" in
+	clip.exe | osc52) read_status=unsupported ;;
+	esac
+	printf 'backend: %s\noperation: %s\ncopy: %s\nread: %s\n' "$1" "$OPERATION" "$copy_status" "$read_status"
+}
+
+# @description Encode bounded input completely before emitting terminal control.
+# @exitcode 65 If the input exceeds the byte bound; no terminal bytes emitted.
+copy_osc52() {
+	local encoded byte_count
+	encoded=$(dd bs=1 count="$((OSC52_LIMIT + 1))" 2>/dev/null | base64 | tr -d '\r\n') || return $?
+	byte_count=$((${#encoded} * 3 / 4))
+	case "$encoded" in
+	*==) byte_count=$((byte_count - 2)) ;;
+	*=) byte_count=$((byte_count - 1)) ;;
+	esac
+	if ((byte_count > OSC52_LIMIT)); then
+		log_error "OSC 52 input exceeds CB_OSC52_MAX_BYTES; nothing was emitted"
+		return 65
+	fi
+	if [[ -n "${TMUX:-}" ]]; then
+		printf '\033Ptmux;\033\033]52;c;%s\a\033\134' "$encoded"
+	else
+		printf '\033]52;c;%s\a' "$encoded"
+	fi
 }
 
 # @description Copy standard input with the selected backend.
@@ -164,11 +320,35 @@ copy_with_backend() {
 	xclip) xclip -selection clipboard ;;
 	xsel) xsel --input --clipboard ;;
 	clip.exe) clip.exe ;;
+	win32yank.exe) win32yank.exe -i ;;
+	termux) termux-clipboard-set ;;
+	termux-host) "${TERMUX_HOST_BIN%/}/termux-clipboard-set" ;;
+	osc52) copy_osc52 ;;
 	powershell.exe)
 		powershell.exe -NoProfile -Command \
 			'Set-Clipboard -Value ([Console]::In.ReadToEnd())'
 		;;
 	*) return 64 ;;
+	esac
+}
+
+# @description Read clipboard contents without adding an application newline.
+# @arg $1 string Backend name.
+# @stdout Provider output; encoding and clipboard conversions are provider-owned.
+read_with_backend() {
+	case "$1" in
+	pbcopy) pbpaste ;;
+	wl-copy) wl-paste --no-newline ;;
+	xclip) xclip -selection clipboard -o ;;
+	xsel) xsel --output --clipboard ;;
+	win32yank.exe) win32yank.exe -o ;;
+	termux) termux-clipboard-get ;;
+	termux-host) "${TERMUX_HOST_BIN%/}/termux-clipboard-get" ;;
+	powershell.exe)
+		powershell.exe -NoProfile -Command \
+			'[Console]::Out.Write((Get-Clipboard -Raw))'
+		;;
+	*) return 69 ;;
 	esac
 }
 
@@ -191,6 +371,8 @@ parse_arguments() {
 			;;
 		--backend=*) BACKEND_REQUEST=${1#*=} ;;
 		--print-backend) PRINT_BACKEND=true ;;
+		--read) OPERATION="read" ;;
+		--doctor) DOCTOR=true ;;
 		--quiet) QUIET=true ;;
 		-h | --help)
 			print_help
@@ -219,6 +401,10 @@ parse_arguments() {
 	if [[ -n "$FROM_FILE" && ${#INLINE_TEXT[@]} -gt 0 ]]; then
 		usage_error "--file cannot be combined with inline text"
 	fi
+	if [[ "$OPERATION" == read || "$DOCTOR" == true ]]; then
+		[[ -z "$FROM_FILE" && ${#INLINE_TEXT[@]} -eq 0 ]] || usage_error "--read and --doctor do not accept copy input"
+	fi
+	[[ "$DOCTOR" != true || "$PRINT_BACKEND" != true ]] || usage_error "--doctor and --print-backend are separate inspection modes"
 }
 
 # @description Run cb.
@@ -226,6 +412,7 @@ parse_arguments() {
 main() {
 	local backend
 	parse_arguments "$@"
+	validate_configuration
 	backend=$(select_backend) || exit $?
 	log_debug "using backend: $backend"
 
@@ -233,21 +420,29 @@ main() {
 		printf '%s\n' "$backend"
 		return 0
 	fi
+	if [[ "$DOCTOR" == true ]]; then
+		inspect_backend "$backend"
+		return 0
+	fi
+	if [[ "$OPERATION" == read ]]; then
+		read_with_backend "$backend"
+		return $?
+	fi
 
 	if [[ -n "$FROM_FILE" && "$FROM_FILE" != - ]]; then
 		[[ -f "$FROM_FILE" && -r "$FROM_FILE" ]] || {
 			log_error "input file is not a readable regular file: $FROM_FILE"
 			exit 66
 		}
-		copy_with_backend "$backend" <"$FROM_FILE"
+		copy_with_backend "$backend" <"$FROM_FILE" || return $?
 	elif [[ -n "$FROM_FILE" ]]; then
 		[[ ! -t 0 ]] || usage_error "--file - requires piped or redirected standard input"
-		copy_with_backend "$backend"
+		copy_with_backend "$backend" || return $?
 	elif ((${#INLINE_TEXT[@]} > 0)); then
-		printf '%s' "${INLINE_TEXT[*]}" | copy_with_backend "$backend"
+		printf '%s' "${INLINE_TEXT[*]}" | copy_with_backend "$backend" || return $?
 	else
 		[[ ! -t 0 ]] || usage_error "provide text, --file, or piped standard input"
-		copy_with_backend "$backend"
+		copy_with_backend "$backend" || return $?
 	fi
 
 	[[ "$QUIET" == true ]] || printf '%s: copied to clipboard\n' "$PROGRAM_NAME" >&2

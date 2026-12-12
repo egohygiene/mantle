@@ -137,6 +137,24 @@ gone. Its explicit `--apply` deletes only eligible merged branches and protects
 checked-out worktrees. `--fetch` is a separate opt-in that updates remote refs
 even during a deletion dry run; nothing fetches automatically.
 
+### Clipboard
+
+`cb` is the existing standalone clipboard command, available without Mantle
+activation. Copy text/file/stdin as before; use explicit reads or dependency
+inspection when needed:
+
+```sh
+cb -- hello world
+cb --file ./notes.txt
+cb --read > ./clipboard.txt
+cb --doctor
+```
+
+The [clipboard guide](clipboard.md) documents backend selection, native
+Termux/PRoot bridging, win32yank, and the opt-in bounded OSC 52 copy fallback.
+Inspection never accesses clipboard contents. Each backend remains an
+independently installed, host-specific dependency.
+
 ### Storage inspection
 
 `mantle storage disk|directory|repo|objects|large-files [PATH]` provides local,

@@ -143,3 +143,13 @@ above. Cosign and GitHub CLI remain independently installed external verifiers;
 fixture stubs establish control flow and failure behavior, never successful
 cryptographic qualification. No published Mantle release or signature is
 inferred from bootstrap source or fixtures.
+
+## Clipboard adapters
+
+The `cb` read/inspection, Termux host-directory and OSC 52 extensions and their
+synthetic fixtures are original first-party implementation under MIT. They
+extend the existing Mantle command; no private prototype or third-party
+implementation was copied. Platform clipboard executables remain independently
+installed external dependencies. The [clipboard guide](docs/clipboard.md)
+records the selected invocation contracts and host qualification limits; a
+controlled provider or captured escape sequence is not native clipboard proof.

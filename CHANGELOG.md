@@ -13,6 +13,11 @@ revisions; see [v1 readiness](docs/v1-readiness.md).
 
 ### Added
 
+- Explicit clipboard reads and dependency inspection in the existing `cb`
+  command, operation-aware Termux/PRoot and win32yank adapters, and an opt-in
+  bounded OSC 52 copy fallback. Existing copy arguments and statuses remain.
+- Isolated clipboard-provider and private-PTY controls; no real clipboard is
+  accessed during tests.
 - A standalone POSIX shell release bootstrap for Linux/WSL and macOS, with
   exact/latest stable selection, independently resolved source pins, mandatory
   Cosign and GitHub provenance verification, bounded archive extraction and

@@ -131,6 +131,7 @@ instead of silently changing when a newer Mantle command is introduced.
 
 | Operation | Boundary |
 | --- | --- |
+| [Clipboard](docs/clipboard.md) | Standalone explicit copy/read; provider-free inspection, literal optional host bridge, and opt-in bounded terminal output. No startup integration. |
 | [Storage](docs/storage.md) | Read-only local observations with no-follow filesystem traversal, explicit scan boundaries, and partial-result reporting. |
 | [Archive](docs/archive.md) | Reviewable selection, exact exceptions, safe archive members, owned temporary state, and atomic no-overwrite publication. |
 | [HLS download](docs/hls-download.md) | HTTP(S) request context, opaque loopback media gateway, credential-safe diagnostics, required-resource tracking, ffprobe validation, and no-overwrite publication. |
