@@ -571,3 +571,6 @@ Mantle's current implementation makes several concrete promises that are worth c
 
 These are implementation-backed boundaries, not absolute security guarantees. Review individual installer help and source before using them in sensitive environments.
 
+
+Use the optional [npm cache preparation guide](cache-migration.md)
+for an explicit plan, private journal and reversible copy before manual cutover.

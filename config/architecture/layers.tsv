@@ -37,3 +37,4 @@ libexec/mantle/hls.py	command-helper	internal	cli	none
 libexec/mantle/hls_http.py	command-helper	internal	cli	none
 libexec/mantle/metadata.py	command-helper	internal	cli	none
 libexec/mantle/storage.py	command-helper	internal	cli	none
+libexec/mantle/cache_migrate.py	command-helper	internal	cli	none

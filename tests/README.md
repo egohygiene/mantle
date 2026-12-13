@@ -502,3 +502,12 @@ If a test exposes a disagreement between the implementation and the
 documented Mantle contract, make the **smallest focused correction** and
 document it in the pull-request summary. Do not use tests as an excuse for
 broad refactoring.
+
+## Shell formatter policy
+
+EditorConfig and the validation runner both use tabs and outdented switch/case
+arms (`switch_case_indent = false`). A plain `shfmt -d` from the repository and
+the runner's explicit `shfmt -ln=bash`/`-ln=posix` selections agree. Keep native
+Zsh and Fish syntax under their own parsers; do not reformat them with shfmt.
+This aligns the declaration with existing maintained shell bytes, so an editor
+save does not introduce case indentation that CI immediately reverses.
