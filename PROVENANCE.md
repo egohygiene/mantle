@@ -153,3 +153,11 @@ implementation was copied. Platform clipboard executables remain independently
 installed external dependencies. The [clipboard guide](docs/clipboard.md)
 records the selected invocation contracts and host qualification limits; a
 controlled provider or captured escape sequence is not native clipboard proof.
+
+## Explicit npm cache preparation pilot
+
+`libexec/mantle/cache_migrate.py`, its public command wrapper and disposable
+filesystem controls were authored in Mantle for issue57. They import no private
+Mac prototype, vendor no npm implementation and invoke only an explicitly
+selected installed npm for read-only version/cache queries. Plans and journals
+remain private local data. Source ownership and MIT/SPDX notices are retained.

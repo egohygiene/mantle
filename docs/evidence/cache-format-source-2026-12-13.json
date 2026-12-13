@@ -1,0 +1,46 @@
+{
+  "schema": "mantle.source-checkpoint/v1",
+  "observed_at": "2026-12-13T02:35:20.321634+00:00",
+  "base_revision": "b56a4328c9aa73b758bd231c8ee452e27ca3d717",
+  "functional_revision": "d26edd34760646457582ddb19fdc01754d9e9b4f",
+  "roadmap": "https://github.com/egohygiene/.github/issues/96",
+  "checkpoints": [
+    "B01-07",
+    "B01-08"
+  ],
+  "full_local_runner": {
+    "status": "passed",
+    "passed_groups": 11,
+    "failed_groups": 0,
+    "static_tool_skips": [
+      "fish",
+      "shdoc"
+    ],
+    "test_passes": 1033,
+    "explicit_test_skips": 41
+  },
+  "cache_cases": 10,
+  "actual_npm_rehearsal": {
+    "version": "11.19.0",
+    "disposable_files_only": true,
+    "plan": "passed",
+    "apply": "passed",
+    "rollback": "passed",
+    "source_preserved": true,
+    "configuration_changed": false
+  },
+  "archive": {
+    "source_revision": "d26edd34760646457582ddb19fdc01754d9e9b4f",
+    "sha256": "13aa268eb29539b5c798800792b8aa282762f4cf2bc751526daa8acff2643b5d",
+    "members": 583,
+    "extracted_cache_cases_passed": 10,
+    "published": false
+  },
+  "limits": [
+    "Controlled Linux filesystem and disposable real npm rehearsal, not native macOS or private effective configuration acceptance.",
+    "Automatic npm configuration cutover, cache deletion and interrupted-copy resume are not implemented.",
+    "Full local suite retains optional tool/test skips; they are not passes.",
+    "No hosted workflow dispatch, release publication or private-machine migration."
+  ],
+  "decision_impact": "ADR not required: bounded explicit npm pilot and alignment with existing shell formatting policy preserve runtime ownership and startup boundaries."
+}

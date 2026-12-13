@@ -152,3 +152,6 @@ and local presentation decisions. It is a reference, not certification.
 Mantle is available under the [MIT License](LICENSE). It builds on shell/Unix
 and XDG conventions, Bats and ShellCheck; upstream and generated-material
 attributions remain in the provenance record.
+
+Use the optional [npm cache preparation guide](docs/cache-migration.md)
+for an explicit plan, private journal and reversible copy before manual cutover.
