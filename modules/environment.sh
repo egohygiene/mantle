@@ -111,9 +111,12 @@ __mantle_environment_path_candidates=(
 	"${__mantle_environment_go_root}/bin"
 	"${__mantle_environment_cargo_root}/bin"
 	"${PNPM_HOME:-${XDG_DATA_HOME}/pnpm}"
-	"${XDG_BIN_HOME}"
-	"${MANTLE_ROOT}/bin"
 )
+# Personal executable locations are opt-in and never provisioned by activation.
+if [[ "${MANTLE_ENABLE_PERSONAL_BIN:-0}" == "1" && "${HOME}" == /* && "${HOME}" != *:* ]]; then
+	__mantle_environment_path_candidates+=("${HOME}/.opencode/bin" "${HOME}/bin")
+fi
+__mantle_environment_path_candidates+=("${XDG_BIN_HOME}" "${MANTLE_ROOT}/bin")
 
 if [[ -n "${__mantle_environment_gem_home_path}" &&
 	"${__mantle_environment_gem_home_path}" == /* ]]; then
