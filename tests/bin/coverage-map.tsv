@@ -37,6 +37,7 @@ generate-certs	generate-certs.bats	help,version,unknown-option,missing-dep,outpu
 generate-password	generate-password.bats	help,version,unknown-option,length-option,no-clipboard-by-default,stdout-only-password,quiet-mode	real-clipboard	clipboard copy path requires display server; exercised through pbcopy/xclip/wl-copy stubs
 generate-pwa-icons	generate-pwa-icons.bats	help,version,unknown-option,missing-dep,input-validation	real-imagemagick	ImageMagick calls are stubbed; actual icon generation not exercised
 generate-tree	generate-tree.bats	help,version,unknown-option,output-format,empty-dir,depth-limit	none	none
+gettree	gettree.bats	help,version,unknown-option,depth,ignore,missing-dep,status	none	none
 ghignore	ghignore.bats	help,version,unknown-option,missing-dep,dry-run,token-redaction	real-github	GitHub API calls are stubbed; actual repository mutation not performed
 ghlabels	ghlabels.bats	help,version,unknown-option,missing-dep,dry-run,token-redaction	real-github	GitHub API calls are stubbed; actual repository mutation not performed
 ghprotect	ghprotect.bats	help,version,unknown-option,missing-dep,dry-run,token-redaction	real-github	GitHub API calls are stubbed; actual repository mutation not performed
@@ -70,6 +71,7 @@ pipes	pipes.bats	help,version,non-mutating	unknown-option,real-terminal-animatio
 prettyp	prettyp.bats	help,version,unknown-option,valid-json,invalid-json,compact-mode,preserve-order,slurp-mode,backend-selection,output-file	none	none
 realpath	realpath.bats	help,version,unknown-option,existing-path,nonexistent-path,relative-path,special-chars	none	none
 record-audio	record-audio.bats	help,version,unknown-option,missing-dep,input-validation	real-audio-capture	audio capture requires a microphone and arecord/sox; deps are stubbed; actual audio device not opened
+refresh-media	refresh-media.bats	help,version,unknown-option,provider,partial-failure,recursion	none	none
 remove-pdf-password	remove-pdf-password.bats	help,version,unknown-option,missing-dep,input-validation,output-path	real-qpdf	qpdf calls are stubbed; actual PDF decryption not performed
 repro-sources-list	repro-sources-list.bats	help,version,unknown-option,privilege-guard,dry-run	real-apt-sources	APT sources.list rewriting requires root and Ubuntu environment; apt-get and sudo stubbed; actual sources not modified
 rotate-video	rotate-video.bats	help,version,unknown-option,missing-dep,input-validation,dry-run	real-ffmpeg	FFmpeg rotation is stubbed; actual video not re-encoded

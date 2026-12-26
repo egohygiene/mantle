@@ -27,6 +27,7 @@ candidate qualification and the separate publication gates.
   [assurance](INSTALLER_ASSURANCE.md).
 - Read-only [storage inspection](docs/storage.md), filtered
   [project archives](docs/archive.md) and [HLS downloads](docs/hls-download.md).
+- [Directory trees and opt-in Termux media refresh](docs/standalone-utilities.md).
 - Standalone [clipboard copy/read and dependency inspection](docs/clipboard.md),
   with optional Termux/PRoot and terminal backends.
 - Opt-in shell extensions and an offline

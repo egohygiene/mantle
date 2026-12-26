@@ -5,6 +5,48 @@ the repository root unless a command says otherwise. Start with the
 [quick start](../README.md#quick-start); the [profile contract](profiles.md),
 [release guide](release.md) and linked feature contracts own their specific rules.
 
+## Personal executable directories and host choices
+
+For a tooling profile such as `workstation`, set
+`export MANTLE_ENABLE_PERSONAL_BIN=1` in your private shell settings before
+the existing Mantle hook. In Fish use `set -gx MANTLE_ENABLE_PERSONAL_BIN 1`.
+Leave it unset to keep the default. Use only directories you control.
+
+For fresh entries the search order is Mantle's bin, `$XDG_BIN_HOME`,
+`$HOME/bin`, `$HOME/.opencode/bin`, then language tools. The shared helpers
+prepend each existing directory once and preserve an already present entry
+at its inherited position. They leave unrelated caller PATH entries intact.
+Missing personal directories are never created. Paths with spaces are
+preserved. An absolute home without a colon is required for personal entries.
+Minimal profiles retain their existing Mantle and XDG paths. Termux is a
+host target. Select the profile independently on the host and in any guest.
+
+### Private migration inventory
+
+- **Environment** — Review the two optional directories with
+  `mantle path --entries`. Use HOME and XDG variables on each host. The
+  literal `config.conf` file accepts only its documented policy fields.
+- **Aliases** — Keep an optional Ubuntu shortcut in private host configuration
+  after verifying `command -v proot-distro`. The host command is
+  `proot-distro login ubuntu`. No Git aliases were supplied. Collect
+  sanitized definitions separately if the owner chooses to share them.
+- **Services and credentials** — Ordinary activation never starts SSH.
+  Select a host service lifecycle, permissions and exposure explicitly under
+  [Realm #75](https://github.com/egohygiene/realm/issues/75). Keep ORCID and
+  Gemini credentials in the owner's private secret manager. Mantle loads no
+  additional overlay. Disable shell tracing while retrieving any secret,
+  restrict private files to their owner and omit values from diagnostics.
+- **Commands** — Use [standalone utilities](standalone-utilities.md) for
+  tree and media requests. [Flow presets](https://github.com/egohygiene/mantle/issues/20)
+  remain separate from shell settings.
+
+Keep private backups and user edits. Inspect the installer dry run and keep
+one managed hook. Unset the opt-in and restart from a fresh parent environment
+to undo this change. For recovery use plain Bash with `--noprofile --norc`,
+Zsh with `-f` or Fish with `--no-config`, then follow the
+[installer recovery guide](../INSTALLER_ASSURANCE.md). Retire old fragments
+only after native workstation and mobile canaries and owner review.
+
 ## Features
 
 ### Shell runtime

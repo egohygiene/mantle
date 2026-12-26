@@ -140,6 +140,9 @@ Windows support remains experimental for MSYS2/Git Bash and other supported Unix
 tools; native PowerShell is outside this runtime. An unrecognized platform keeps
 the portable core and reports no platform adapter rather than guessing one.
 Profiles do not make an individual platform-specific utility portable.
+The catalog's `termux` platform denotes individual commands targeting native
+Termux on Android. It implies neither a shell adapter nor PRoot support.
+See [standalone utilities](standalone-utilities.md) for provider requirements.
 
 ## Command catalog
 

@@ -161,3 +161,14 @@ filesystem controls were authored in Mantle for issue57. They import no private
 Mac prototype, vendor no npm implementation and invoke only an explicitly
 selected installed npm for read-only version/cache queries. Plans and journals
 remain private local data. Source ownership and MIT/SPDX notices are retained.
+
+## Standalone shell utilities
+
+The maintainer's [gettree](https://github.com/egohygiene/mantle/issues/68)
+and [refresh-media](https://github.com/egohygiene/mantle/issues/69) intake
+excerpts identify the same original paste by SHA-256
+`dcc456d8ffc9105d2cb782f40657c2da015d8736bb2eb58fb4dc3d4a4754b170`.
+New first-party MIT implementations retain the depth and exclusion pattern,
+replace the global scan with explicit operands, and omit broadcasts.
+The [Termux command](https://github.com/termux/termux-api-package/blob/master/scripts/termux-media-scan.in)
+is an external interface. No third-party implementation is bundled.
