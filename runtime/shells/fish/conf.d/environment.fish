@@ -198,7 +198,11 @@ function __mantle_fish_environment
     set -l cargo_root "$HOME/.cargo"
     set -q CARGO_HOME; and set cargo_root "$CARGO_HOME"
 
-    for candidate in "$asdf_root/bin" "$asdf_root/shims" "$pyenv_root/bin" "$volta_root/bin" "$PIPX_BIN_DIR" "$go_root/bin" "$cargo_root/bin" "$PNPM_HOME" "$XDG_BIN_HOME" "$MANTLE_ROOT/bin"
+    set -l personal_bins
+    if test "$MANTLE_ENABLE_PERSONAL_BIN" = 1; and string match --quiet '/*' -- "$HOME"; and not string match --quiet '*:*' -- "$HOME"
+        set personal_bins "$HOME/.opencode/bin" "$HOME/bin"
+    end
+    for candidate in "$asdf_root/bin" "$asdf_root/shims" "$pyenv_root/bin" "$volta_root/bin" "$PIPX_BIN_DIR" "$go_root/bin" "$cargo_root/bin" "$PNPM_HOME" $personal_bins "$XDG_BIN_HOME" "$MANTLE_ROOT/bin"
         if test -d "$candidate"
             __mantle_fish_path_prepend "$candidate"
         end
