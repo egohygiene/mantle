@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+
+# @description Print usage without loading tree.
+print_help() {
+	cat <<'EOF'
+Usage: gettree [DEPTH] [-- DIRECTORY]
+       gettree --help | --version
+
+Print a directories-first tree including hidden files to standard output.
+DEPTH is 1 through 64 (default 4). Use -- before a directory, even if
+the name is numeric. Defaults to the current directory. Common build,
+cache and generated files are ignored. Requires Bash 3.2+ and tree.
+Exit 2 for usage, 127 for missing tree, otherwise the status from tree.
+EOF
+}
+
+# @description Print a directory tree with the original shell filters.
+main() {
+	local depth=4 directory=.
+	local ignore='.git|.dart_tool|.fvm|.history|.cache|.venv|.vscode|.idea|node_modules|build|dist|coverage|reports|out|tmp|__pycache__|.pytest_cache|.mypy_cache|.gradle|.terraform|.next|.turbo|.DS_Store|*.g.dart|*.freezed.dart|*.mocks.dart|*.pyc'
+	case ${1-} in
+	-h | --help)
+		print_help
+		return
+		;;
+	--summary)
+		printf 'Print a filtered directory tree to stdout.\n'
+		return
+		;;
+	--version)
+		printf 'gettree 1.0.0\n'
+		return
+		;;
+	esac
+
+	if (($#)) && [[ $1 != -- ]]; then
+		depth=$1
+		shift
+	fi
+	if [[ ! $depth =~ ^([1-9]|[1-5][0-9]|6[0-4])$ ]]; then
+		printf 'gettree: expected depth 1 through 64\n' >&2
+		return 2
+	fi
+	if (($#)); then
+		if [[ $# != 2 || $1 != -- || -z ${2-} ]]; then
+			printf 'Usage: gettree [DEPTH] [-- DIRECTORY]\n' >&2
+			return 2
+		fi
+		directory=$2
+		[[ $directory != -* ]] || directory="./$directory"
+	fi
+	if ! command -v tree >/dev/null 2>&1; then
+		printf 'gettree: tree is required (Realm common-cli)\n' >&2
+		return 127
+	fi
+	exec tree -a --dirsfirst -L "$depth" -I "$ignore" "$directory"
+}
+
+main "$@"
