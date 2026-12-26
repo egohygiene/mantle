@@ -153,3 +153,14 @@ implementation was copied. Platform clipboard executables remain independently
 installed external dependencies. The [clipboard guide](docs/clipboard.md)
 records the selected invocation contracts and host qualification limits; a
 controlled provider or captured escape sequence is not native clipboard proof.
+
+## Standalone shell utilities
+
+The maintainer's [gettree](https://github.com/egohygiene/mantle/issues/68)
+and [refresh-media](https://github.com/egohygiene/mantle/issues/69) intake
+excerpts identify the same original paste by SHA-256
+`dcc456d8ffc9105d2cb782f40657c2da015d8736bb2eb58fb4dc3d4a4754b170`.
+New first-party MIT implementations retain the depth and exclusion pattern,
+replace the global scan with explicit operands, and omit broadcasts.
+The [Termux command](https://github.com/termux/termux-api-package/blob/master/scripts/termux-media-scan.in)
+is an external interface. No third-party implementation is bundled.

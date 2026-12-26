@@ -21,7 +21,7 @@ SCHEMA_VERSION = 1
 PROFILE_NAMES = ("core", "interactive", "workstation", "container", "ci", "full")
 CAPABILITIES = frozenset(("core", "interactive", "tooling", "workstation", "container", "ci"))
 CATEGORIES = frozenset(("core", "development", "files", "media", "network", "security", "system", "legacy"))
-PLATFORMS = frozenset(("darwin", "linux", "windows"))
+PLATFORMS = frozenset(("darwin", "linux", "termux", "windows"))
 COMMAND_FIELDS = frozenset(("id", "path", "category", "profiles", "platforms", "dependencies", "network", "privilege", "review_status"))
 COMMAND_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 DEPENDENCY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+<>=:-]*\Z")

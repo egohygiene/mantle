@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+
+# @description Document the explicit scan boundary.
+print_help() {
+	cat <<'EOF'
+Usage: refresh-media [-r | --recursive] [--] FILE_OR_DIRECTORY ...
+       refresh-media --provider | --help | --version
+
+Request Android indexing only for named paths in native Termux.
+Directories require -r. No default path, broadcasts or PRoot fallback.
+--provider checks the Termux:API bridge without scanning any paths.
+Requires matching Termux and Termux:API builds, termux-api, coreutils
+and Android storage access. Each operand gets a separate request.
+Exit 0 for accepted requests (indexing remains unverified), 1 for any
+path or scan failure, 2 for usage, 69 for an unavailable provider.
+EOF
+}
+
+# @description Check the native host and exercise the same API bridge read-only.
+check_provider() {
+	local report tool
+	if [[ -z ${TERMUX_VERSION:-} || ${PREFIX:-} != */com.termux/files/usr ||
+		-n ${PROOT_TMP_DIR:-}${PROOT_LOADER:-}${PROOT_DISTRIBUTION:-} ||
+		! $BASH -ef $PREFIX/bin/bash ]]; then
+		printf 'refresh-media: native Termux required, no guest bridge or broadcast fallback\n' >&2
+		return 69
+	fi
+	for tool in bin/termux-media-scan bin/termux-battery-status libexec/termux-api bin/realpath bin/timeout; do
+		if [[ ! -x $PREFIX/$tool || ! -f $PREFIX/$tool ]]; then
+			printf 'refresh-media: missing executable %s\n' "$PREFIX/$tool" >&2
+			return 69
+		fi
+	done
+	# A successful round trip tests companion compatibility without publishing
+	# battery data. Storage permissions still need checking per operand.
+	if ! report=$("$PREFIX/bin/timeout" 10 "$PREFIX/bin/termux-battery-status") ||
+		[[ ! $report =~ \"percentage\"[[:space:]]*:[[:space:]]*[0-9]+ ]]; then
+		printf 'refresh-media: Termux:API unavailable, check companion permissions and matching signing source\n' >&2
+		return 69
+	fi
+}
+
+# @description Submit one validated operand, requiring a positive API acknowledgement.
+submit_path() {
+	local path reply status
+	if [[ -z $1 || $1 == *$'\n'* || $1 == *$'\r'* ]] ||
+		! path=$("$PREFIX/bin/realpath" -e -- "$1") || [[ $path == *$'\n'* || $path == *$'\r'* || ! -r $path || ! $path -ef $1 ]]; then
+		printf 'refresh-media: missing, unsupported or unreadable path %q\n' "$1" >&2
+		return 1
+	fi
+	if [[ -d $path && $recursive == true && -x $path ]]; then
+		set -- -r "$path"
+	elif [[ -f $path ]]; then
+		set -- "$path"
+	else
+		printf 'refresh-media: expected a readable file or traversable directory with -r: %q\n' "$path" >&2
+		return 1
+	fi
+	if reply=$("$PREFIX/bin/timeout" 60 "$PREFIX/bin/termux-media-scan" "$@"); then
+		if [[ $reply =~ ^Finished[[:space:]]scanning[[:space:]]([1-9][0-9]*)[[:space:]]file\(s\)$ ]]; then
+			printf 'submitted %q (provider paths: %s)\n' "$path" "${BASH_REMATCH[1]}"
+			return 0
+		fi
+		printf 'refresh-media: unconfirmed request for %q, check API response and permissions\n' "$path" >&2
+	else
+		status=$?
+		printf 'refresh-media: request for %q failed (status %d)\n' "$path" "$status" >&2
+	fi
+	return 1
+}
+
+# @description Keep the outcome of every selected path visible.
+main() {
+	local recursive=false submitted=0 failed=0 operand
+	case ${1-} in
+	-h | --help)
+		print_help
+		return
+		;;
+	--version)
+		printf 'refresh-media 1.0.0\n'
+		return
+		;;
+	--summary)
+		printf 'Request Android media indexing for named paths in native Termux.\n'
+		return
+		;;
+	--provider)
+		[[ $# == 1 ]] || return 2
+		check_provider
+		printf 'Native Termux: %s/bin/termux-media-scan, API reachable, storage access unverified\n' "$PREFIX"
+		return
+		;;
+	-r | --recursive)
+		recursive=true
+		shift
+		;;
+	esac
+	if [[ ${1-} == -- ]]; then
+		shift
+	elif [[ ${1-} == -* ]]; then
+		printf 'refresh-media: unknown option %s (use -- before paths)\n' "$1" >&2
+		return 2
+	fi
+	if (($# == 0)); then
+		printf 'refresh-media: select at least one path, see --help\n' >&2
+		return 2
+	fi
+	check_provider
+	for operand in "$@"; do
+		if submit_path "$operand"; then
+			submitted=$((submitted + 1))
+		else
+			failed=$((failed + 1))
+		fi
+	done
+	printf 'operands: submitted=%d failed=%d, MediaStore completion unverified\n' "$submitted" "$failed"
+	((failed == 0))
+}
+
+main "$@"
