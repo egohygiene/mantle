@@ -26,7 +26,8 @@ candidate qualification and the separate publication gates.
 - The `mantle` command dispatcher, installer discovery and explicit installation
   [assurance](INSTALLER_ASSURANCE.md).
 - Read-only [storage inspection](docs/storage.md), filtered
-  [project archives](docs/archive.md) and [HLS downloads](docs/hls-download.md).
+  [project archives](docs/archive.md), [HLS downloads](docs/hls-download.md) and
+  [direct HTTP downloads](docs/http-download.md) with optional browser impersonation.
 - [Directory trees and opt-in Termux media refresh](docs/standalone-utilities.md).
 - Standalone [clipboard copy/read and dependency inspection](docs/clipboard.md),
   with optional Termux/PRoot and terminal backends.

@@ -172,3 +172,16 @@ New first-party MIT implementations retain the depth and exclusion pattern,
 replace the global scan with explicit operands, and omit broadcasts.
 The [Termux command](https://github.com/termux/termux-api-package/blob/master/scripts/termux-media-scan.in)
 is an external interface. No third-party implementation is bundled.
+
+## Direct HTTP downloads
+
+`libexec/mantle/http_download.py`, its command wrapper and loopback fixtures
+are original first-party MIT implementation. No curl or curl-impersonate source
+is copied or vendored. The downloader consumes their documented CLI contracts:
+[curl](https://curl.se/docs/manpage.html) and the maintained
+[curl-impersonate](https://github.com/lexiforest/curl-impersonate) binary
+`--impersonate PROFILE` interface. Their executables and licenses remain
+external dependencies. Browser profile headers come from the installed provider,
+not copied fingerprint tables or random user-agent data. The profile substitute
+in tests qualifies adapter arguments and secret handling only; it does not
+qualify a native browser/TLS fingerprint or remote service compatibility.
