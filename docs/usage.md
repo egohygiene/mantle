@@ -218,6 +218,14 @@ to path and filesystem boundaries. `--json` exposes the manifest and
 `--reproducible` normalizes archive metadata. See the
 [archive command contract](../docs/archive.md) for defaults, exceptions, and examples.
 
+### Direct HTTP downloads
+
+`mantle http-download URL --output FILE` downloads one file with curl. Use
+`--header-file` and `--url-file` for private request context, or
+`--impersonate PROFILE` with a separately installed curl-impersonate.
+The [HTTP download guide](http-download.md) explains browser identity, scoped
+redirects, credentials, retries and exclusive output publication.
+
 ### HLS downloads
 
 `mantle hls-download URL` (also `hls-download URL`) defaults to an MKV
